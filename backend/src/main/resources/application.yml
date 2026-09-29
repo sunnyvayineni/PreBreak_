@@ -1,0 +1,33 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: devpilot-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/devpilot_db}
+    username: ${POSTGRES_USER:devpilot}
+    password: ${POSTGRES_PASSWORD:devpilot_secure_pass_2026}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    expiration-ms: 86400000 # 24 hours
+    refresh-expiration-ms: 604800000 # 7 days
+  services:
+    analysis-url: ${ANALYSIS_SERVICE_URL:http://localhost:8000}
