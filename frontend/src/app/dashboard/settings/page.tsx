@@ -34,7 +34,7 @@ function Preferences() {
           <h2 className="text-lg font-bold">AI answers</h2>
           <p className="text-sm">
             Optional. With a key, your question and the matching results are sent to the provider you choose. Without one, nothing leaves
-            FixBefore.
+            PreBreak.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

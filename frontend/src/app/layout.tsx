@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/schibsted-grotesk/index.css';
+import '@fontsource-variable/exo-2/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
 import '@xyflow/react/dist/style.css';
 import './globals.css';
 import { ClickSound } from '@/components/Sound';
 
 export const metadata: Metadata = {
-  title: { default: 'FixBefore: know what breaks before you push', template: '%s | FixBefore' },
+  title: { default: 'PreBreak: know what breaks before you push', template: '%s | PreBreak' },
   description:
     'See every screen, endpoint and test that depends on the code you are about to change. For Java, TypeScript and Python.',
   icons: { icon: '/icon.svg' },

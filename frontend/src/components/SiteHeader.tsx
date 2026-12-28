@@ -28,8 +28,8 @@ export function SiteHeader() {
   return (
     <header className="relative z-10 text-white" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-4 sm:px-8">
-        <Link href="/" aria-label="FixBefore, home">
-          <Logo />
+        <Link href="/" aria-label="PreBreak, home">
+          <Logo onDark />
         </Link>
         <nav aria-label="Main" className="ml-8 hidden gap-1 md:flex">
           {links.map((l) => (

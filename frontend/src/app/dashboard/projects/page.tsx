@@ -128,7 +128,7 @@ export default function ProjectsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const remove = async (slug: string, name: string) => {
-    if (!window.confirm(`Delete ${name} from FixBefore? Your own copy of the code is not touched.`)) return;
+    if (!window.confirm(`Delete ${name} from PreBreak? Your own copy of the code is not touched.`)) return;
     setError(null);
     try {
       await engine.remove(slug);

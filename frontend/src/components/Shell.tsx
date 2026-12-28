@@ -95,7 +95,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </a>
       <aside aria-label="Sidebar" className="no-print sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-5 scene p-3 lg:flex">
         <Link href="/" className="px-3 pt-2 text-white">
-          <Logo />
+          <Logo onDark />
         </Link>
         <NavLinks />
       </aside>
@@ -108,7 +108,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       >
         <div className="flex h-full flex-col gap-7 p-4">
           <div className="flex items-center justify-between px-2 pt-1">
-            <Logo />
+            <Logo onDark />
             <button onClick={() => drawer.current?.close()} aria-label="Close menu" className="rounded-lg p-2 hover:bg-white/10">
               <X className="h-5 w-5" aria-hidden />
             </button>

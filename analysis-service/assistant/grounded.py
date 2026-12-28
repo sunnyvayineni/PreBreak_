@@ -6,7 +6,7 @@ import networkx as nx
 from impact.impact_engine import ImpactEngine
 from models.schemas import AIExplanationResponse, Finding, GraphNode, ProjectAnalysisResponse
 
-HOW_TO = """### How to use FixBefore
+HOW_TO = """### How to use PreBreak
 
 1. **Import a project** under Projects: upload a ZIP or paste a GitHub address.
 2. **Read the Overview** for health scores and the top problems.
@@ -15,7 +15,7 @@ HOW_TO = """### How to use FixBefore
 5. **Open Code and problems** for secrets, N+1 queries and test gaps.
 6. **Ask here** about a component by name, e.g. "What breaks if I change `{example}`?" """
 
-ABOUT = """### This is FixBefore
+ABOUT = """### This is PreBreak
 
 I answer one question: **if I change this component, what else could break?** My answers come from the dependency graph and findings of **{name}**. Name a component, or ask about security, performance, testing or code quality."""
 
@@ -42,9 +42,9 @@ class GroundedAssistant:
 
     def answer(self, prompt: str, selected_id: Optional[str] = None) -> AIExplanationResponse:
         text = prompt.lower()
-        if re.search(r"how (to|do i|does (it|this|fixbefore)) (work|use)|how it works|steps to use", text):
+        if re.search(r"how (to|do i|does (it|this|prebreak)) (work|use)|how it works|steps to use", text):
             return self._reply(HOW_TO.replace("{example}", self._example()))
-        if re.search(r"who are you|about (yo)?u\b|what (is|can) (fixbefore|you)|^help( me)?\W*$", text):
+        if re.search(r"who are you|about (yo)?u\b|what (is|can) (prebreak|you)|^help( me)?\W*$", text):
             return self._reply(ABOUT.replace("{name}", self.name))
 
         component = self._mentioned(prompt)

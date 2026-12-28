@@ -14,6 +14,7 @@ module.exports = {
       ),
       borderRadius: { DEFAULT: '5px', md: '6px', lg: '8px', xl: '12px', '2xl': '12px' },
       fontFamily: {
+        display: ['"Exo 2 Variable"', 'system-ui', 'sans-serif'],
         sans: ['"Schibsted Grotesk Variable"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono Variable"', 'ui-monospace', 'monospace'],
       },

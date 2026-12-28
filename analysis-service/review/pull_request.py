@@ -143,7 +143,7 @@ def review_change(old: Scan, new: Scan, diffs: List[FileDiff], skipped: Optional
 def to_markdown(r: ReviewResult) -> str:
     """The review as a pull request comment."""
     icon = {"BLOCK": "🔴 Breaking changes", "REVIEW": "🟡 Needs review", "PASS": "🟢 Looks safe"}[r.verdict]
-    out = ["## FixBefore: " + icon, "", f"**Impact risk {r.risk_score}/100**: " + "; ".join(r.reasons) + ".", ""]
+    out = ["## PreBreak: " + icon, "", f"**Impact risk {r.risk_score}/100**: " + "; ".join(r.reasons) + ".", ""]
 
     def section(title: str, items: List[str], limit: int = 10):
         if items:

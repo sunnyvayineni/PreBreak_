@@ -49,7 +49,7 @@ export default function LandingPage() {
             <div className="text-[#CFE2E8] lg:pb-20">
               <h1 className="text-[clamp(2.6rem,5.4vw,4rem)] font-bold leading-[1.03] !text-white">Know what breaks before you push</h1>
               <p className="mt-5 max-w-md text-lg leading-relaxed">
-                You edit one function, and something three folders away stops working. FixBefore reads your code and shows you that line
+                You edit one function, and something three folders away stops working. PreBreak reads your code and shows you that line
                 first.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -138,7 +138,7 @@ Tests to run        OrderServiceTest`}
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-20">
             <h2 className="text-3xl font-bold">Where it can be wrong</h2>
             <p className="mt-3 max-w-2xl">
-              FixBefore reads code and never runs it. It cannot see calls made through reflection, dynamic imports or another repository. If
+              PreBreak reads code and never runs it. It cannot see calls made through reflection, dynamic imports or another repository. If
               it finds nothing, that is a good sign and not a promise, so keep your tests.{' '}
               <Link href="/about" className="link">
                 How it works
@@ -150,7 +150,7 @@ Tests to run        OrderServiceTest`}
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm sm:px-8">
-          <span className="text-faint">FixBefore, open source under the MIT license</span>
+          <span className="text-faint">PreBreak, open source under the MIT license</span>
           <Link href="/about" className="link">
             About and how to use
           </Link>
