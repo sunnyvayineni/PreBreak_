@@ -37,7 +37,7 @@ export function GoogleReturn() {
     return (
       <AuthFrame title="Connect Google">
         <p className="break-words">
-          {connect.email} already has a PreBreak account. Enter its password once. After that you can sign in either way.
+          {connect.email} already has a FixBefore account. Enter its password once. After that you can sign in either way.
         </p>
         <form
           onSubmit={async (e) => {
@@ -56,8 +56,16 @@ export function GoogleReturn() {
         >
           <ErrorNote message={error} />
           <input type="hidden" autoComplete="username" value={connect.email} readOnly />
-          <Field label="PreBreak password" htmlFor="password">
-            <input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
+          <Field label="FixBefore password" htmlFor="password">
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="input"
+            />
           </Field>
           <button type="submit" disabled={busy} className="btn-main w-full !py-2.5">
             <Busy on={busy} label="Connecting">

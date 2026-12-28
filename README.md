@@ -1,4 +1,4 @@
-# PreBreak
+# FixBefore
 
 > **Know what breaks before you push.**  
 > Change impact analysis for Java, TypeScript and Python codebases.
@@ -7,7 +7,7 @@
 
 ---
 
-Change one function and something far away stops working. PreBreak reads your code and shows every screen, endpoint and test that depends on the part you are about to touch.
+Change one function and something far away stops working. FixBefore reads your code and shows every screen, endpoint and test that depends on the part you are about to touch.
 
 ![Change impact](docs/impact.png)
 
@@ -15,19 +15,20 @@ Change one function and something far away stops working. PreBreak reads your co
 
 | You want to | Open |
 | :--- | :--- |
-| Know what depends on some code before you edit it | One component |
-| Know whether a pull request breaks something | Pull request or diff |
-| Know whether a new API version breaks its clients | New API version |
+| Know what depends on some code before you edit it | Function or class |
+| Know whether a pull request breaks something | Pull request |
+| Know whether a new API version breaks its clients | API version |
 | Know whether a SQL migration is safe to run | Database migration |
 | See how the code fits together | Map |
 | Find leaked keys, slow queries and untested code | Code and problems |
 | Ask in your own words | Ask a question |
+| Print or share the results | Report |
 
 Press Ctrl+K (Cmd+K on a Mac) anywhere to jump to a component, file or page.
 
 Supported code: Java (Spring, JPA), TypeScript and JavaScript (React, Next.js, Express), Python (FastAPI, Flask, SQLAlchemy).
 
-PreBreak reads code without running it. It cannot see calls made through reflection, dynamic imports or other repositories, so treat "no breaking changes found" as a strong hint, not a guarantee.
+FixBefore reads code without running it. It cannot see calls made through reflection, dynamic imports or other repositories, so treat "no breaking changes found" as a strong hint, not a guarantee.
 
 ---
 
@@ -38,10 +39,10 @@ pip install pydantic networkx
 python analysis-service/cli.py --repo /path/to/your/repo --base origin/main
 ```
 
-The exit code is 1 when the change breaks something, so it also works as a git pre-push hook. To check every pull request on GitHub, add `.github/workflows/prebreak.yml` to your repository:
+The exit code is 1 when the change breaks something, so it also works as a git pre-push hook. To check every pull request on GitHub, add `.github/workflows/fixbefore.yml` to your repository:
 
 ```yaml
-name: PreBreak
+name: FixBefore
 on: pull_request
 permissions:
   contents: read
@@ -57,7 +58,7 @@ jobs:
           fail-on: block # or: review, never
 ```
 
-The report appears in the job summary. The PreBreak repository has to be public, or shared with your other repositories, for this to work.
+The report appears in the job summary. The FixBefore repository has to be public, or shared with your other repositories, for this to work.
 
 ---
 
@@ -100,10 +101,10 @@ Until this is set up, the button is hidden. If someone already has a password ac
 ./start.sh          # restart to use them
 ```
 
-Until this is set up, the sign-in page does not offer a password reset. For Gmail you need 2-Step Verification and an [app password](https://myaccount.google.com/apppasswords), not your normal password. When you put PreBreak online, set `APP_URL` in `.env` to its address, because the links in the emails start with it.
+Until this is set up, the sign-in page does not offer a password reset. For Gmail you need 2-Step Verification and an [app password](https://myaccount.google.com/apppasswords), not your normal password. When you put FixBefore online, set `APP_URL` in `.env` to its address, because the links in the emails start with it.
 
 ---
 
 ## Demo Project Included: ShopSphere
 
-PreBreak includes a controlled multi-tier e-commerce sample codebase located in `/demo-project` (`ShopSphere`) with realistic cross-layer dependencies (React -> Spring Boot -> PostgreSQL) to demonstrate instant change impact analysis on `OrderService.java`.
+FixBefore includes a controlled multi-tier e-commerce sample codebase located in `/demo-project` (`ShopSphere`) with realistic cross-layer dependencies (React -> Spring Boot -> PostgreSQL) to demonstrate instant change impact analysis on `OrderService.java`.

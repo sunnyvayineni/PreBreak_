@@ -6,16 +6,16 @@ import networkx as nx
 from impact.impact_engine import ImpactEngine
 from models.schemas import AIExplanationResponse, Finding, GraphNode, ProjectAnalysisResponse
 
-HOW_TO = """### How to use PreBreak
+HOW_TO = """### How to use FixBefore
 
-1. **Import a project** in the Projects Hub: upload a ZIP or paste a public GitHub URL.
-2. **Read the Overview** for health scores and priority findings.
-3. **Open Change Impact**, pick the class, endpoint or component you plan to edit, and see what depends on it.
-4. **Explore the Architecture Map** to follow callers and dependencies.
-5. **Work through Findings** for secrets, N+1 queries and test gaps.
+1. **Import a project** under Projects: upload a ZIP or paste a GitHub address.
+2. **Read the Overview** for health scores and the top problems.
+3. **Open Function or class**, pick the class, endpoint or component you plan to edit, and see what depends on it.
+4. **Open the Map** to follow callers and dependencies.
+5. **Open Code and problems** for secrets, N+1 queries and test gaps.
 6. **Ask here** about a component by name, e.g. "What breaks if I change `{example}`?" """
 
-ABOUT = """### I'm PreBreak AI Co-Pilot
+ABOUT = """### This is FixBefore
 
 I answer one question: **if I change this component, what else could break?** My answers come from the dependency graph and findings of **{name}**. Name a component, or ask about security, performance, testing or code quality."""
 
@@ -42,9 +42,9 @@ class GroundedAssistant:
 
     def answer(self, prompt: str, selected_id: Optional[str] = None) -> AIExplanationResponse:
         text = prompt.lower()
-        if re.search(r"how (to|do i|does (it|this|prebreak)) (work|use)|how it works|steps to use", text):
+        if re.search(r"how (to|do i|does (it|this|fixbefore)) (work|use)|how it works|steps to use", text):
             return self._reply(HOW_TO.replace("{example}", self._example()))
-        if re.search(r"who are you|about (yo)?u\b|what (is|can) (prebreak|you)|^help( me)?\W*$", text):
+        if re.search(r"who are you|about (yo)?u\b|what (is|can) (fixbefore|you)|^help( me)?\W*$", text):
             return self._reply(ABOUT.replace("{name}", self.name))
 
         component = self._mentioned(prompt)

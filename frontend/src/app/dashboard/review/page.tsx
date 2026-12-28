@@ -177,7 +177,7 @@ export default function ReviewPage() {
                   {f.status === 'added' ? (
                     <span className="break-all">{f.path}</span>
                   ) : (
-                    <Link href={codeLink(f.path)} className="break-all text-ink hover:text-violet hover:underline">
+                    <Link href={codeLink(f.path)} className="break-all text-ink hover:text-accent hover:underline">
                       {f.path}
                     </Link>
                   )}
@@ -199,7 +199,7 @@ export default function ReviewPage() {
 
       <HowItWorks>
         <p>
-          PreBreak applies the change to a copy of your project and compares both versions. It looks for removed or renamed endpoints,
+          FixBefore applies the change to a copy of your project and compares both versions. It looks for removed or renamed endpoints,
           fields that clients rely on, calls that no longer fit a new signature, and problems that were not there before.
         </p>
         <p>

@@ -2,22 +2,19 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Logo } from '@/components/Logo';
+import { AuthLayout } from '@/components/AuthLayout';
 import { Busy, ErrorNote, Field } from '@/components/ui';
 import { account } from '@/lib/api';
 
 /** The narrow page around sign-in steps */
 export const AuthFrame: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-6 px-4 py-12">
-    <Link href="/" className="w-fit text-ink">
-      <Logo />
-    </Link>
-    <h1 className="text-2xl font-bold">{title}</h1>
+  <AuthLayout>
+    <h1 className="text-3xl font-bold">{title}</h1>
     {children}
     <Link href="/login" className="link w-fit text-sm">
       Back to sign in
     </Link>
-  </main>
+  </AuthLayout>
 );
 
 const NewLink = () => (
@@ -61,8 +58,20 @@ export function ForgotPassword() {
     <AuthFrame title="Set a new password">
       <form onSubmit={submit} className="space-y-4">
         <ErrorNote message={error} />
-        <Field label="Email" htmlFor="email" hint="We send you a link to choose a new one. An account made with a mobile number has no email, so it cannot be reset here.">
-          <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" />
+        <Field
+          label="Email"
+          htmlFor="email"
+          hint="We send you a link to choose a new one. An account made with a mobile number has no email, so it cannot be reset here."
+        >
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="input"
+          />
         </Field>
         <button type="submit" disabled={state === 'busy'} className="btn-main w-full !py-2.5">
           <Busy on={state === 'busy'} label="Sending">
@@ -105,7 +114,16 @@ export function ResetPassword() {
       <form onSubmit={submit} className="space-y-4">
         <ErrorNote message={error} />
         <Field label="New password" htmlFor="password" hint="At least 8 characters">
-          <input id="password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
+          <input
+            id="password"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="input"
+          />
         </Field>
         <button type="submit" disabled={state === 'busy'} className="btn-main w-full !py-2.5">
           <Busy on={state === 'busy'} label="Saving">

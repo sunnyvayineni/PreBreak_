@@ -153,7 +153,7 @@ export default function DatabasePage() {
       <HowItWorks>
         <p>
           Each statement is checked against known dangers: lost data, tables that stay locked, and changes that fail when rows already
-          exist. PreBreak then looks for the table and column in your entities and SQL strings.
+          exist. FixBefore then looks for the table and column in your entities and SQL strings.
         </p>
         <p>Advice about locks assumes PostgreSQL. Other databases can behave differently.</p>
       </HowItWorks>

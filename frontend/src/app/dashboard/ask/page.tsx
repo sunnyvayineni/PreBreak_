@@ -61,7 +61,7 @@ function Ask({ analysis, slug }: { analysis: ProjectAnalysis; slug: string }) {
               {a.error && <ErrorNote message={a.error} />}
               {!a.text && !a.error && <Loading>Looking through your code…</Loading>}
               {a.text && (
-                <div className="space-y-3 break-words [&_a]:text-violet [&_h3]:text-base [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-sunken [&_pre]:p-3 [&_strong]:text-ink [&_ul]:list-disc [&_code]:text-ink">
+                <div className="space-y-3 break-words [&_a]:text-accent [&_h3]:text-base [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-sunken [&_pre]:p-3 [&_strong]:text-ink [&_ul]:list-disc [&_code]:text-ink">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{a.text}</ReactMarkdown>
                 </div>
               )}

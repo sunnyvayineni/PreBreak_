@@ -75,7 +75,7 @@ function Code({ analysis, slug }: { analysis: ProjectAnalysis; slug: string }) {
         <div className="space-y-3 border-b border-line p-3">
           <div className="grid grid-cols-2 rounded-lg bg-sunken p-0.5 text-sm font-semibold">
             {(['problems', 'files'] as const).map((t) => (
-              <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`rounded-md py-1.5 ${tab === t ? 'bg-sheet text-ink shadow-sm' : 'text-body'}`}>
+              <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`rounded-md py-1.5 ${tab === t ? 'bg-sheet text-ink' : 'text-body'}`}>
                 {t === 'problems' ? `Problems ${problems.length}` : `Files ${files.length}`}
               </button>
             ))}
@@ -103,7 +103,7 @@ function Code({ analysis, slug }: { analysis: ProjectAnalysis; slug: string }) {
                   <button
                     onClick={() => show(f.file_path, f.line_number)}
                     aria-current={f.file_path === path && f.line_number === focus}
-                    className={`w-full rounded-lg px-3 py-2.5 text-left ${f.file_path === path && f.line_number === focus ? 'ring-2 ring-inset ring-violet' : 'hover:bg-sunken'}`}
+                    className={`w-full rounded-lg px-3 py-2.5 text-left ${f.file_path === path && f.line_number === focus ? 'ring-2 ring-inset ring-accent' : 'hover:bg-sunken'}`}
                   >
                     <Severity level={f.severity} />
                     <span className="mt-1 block text-sm font-semibold leading-snug text-ink">{f.title.replace(/`/g, '')}</span>
@@ -115,7 +115,7 @@ function Code({ analysis, slug }: { analysis: ProjectAnalysis; slug: string }) {
               ))
             : shownFiles.map((f) => (
                 <li key={f}>
-                  <button onClick={() => show(f)} aria-current={f === path} title={f} className={`w-full rounded-lg px-3 py-1.5 text-left ${f === path ? 'ring-2 ring-inset ring-violet' : 'hover:bg-sunken'}`}>
+                  <button onClick={() => show(f)} aria-current={f === path} title={f} className={`w-full rounded-lg px-3 py-1.5 text-left ${f === path ? 'ring-2 ring-inset ring-accent' : 'hover:bg-sunken'}`}>
                     <span className="block truncate text-sm font-semibold text-ink">{f.split('/').pop()}</span>
                     <span className="block truncate text-xs text-faint">{f.split('/').slice(0, -1).join('/') || 'project root'}</span>
                   </button>
@@ -146,7 +146,7 @@ function Code({ analysis, slug }: { analysis: ProjectAnalysis; slug: string }) {
               </div>
             )}
             <section className="panel overflow-hidden" aria-label={file.path}>
-              <h2 className="truncate border-b border-line px-4 py-3 text-sm font-semibold [font-stretch:100%]" title={file.path}>
+              <h2 className="truncate border-b border-line px-4 py-3 text-sm font-semibold" title={file.path}>
                 {file.path}
               </h2>
               <div data-code className="relative max-h-[70vh] overflow-auto py-3 font-mono text-[13px] leading-6" tabIndex={0} role="region" aria-label="Source code">
@@ -155,7 +155,7 @@ function Code({ analysis, slug }: { analysis: ProjectAnalysis; slug: string }) {
                     const here = file.findings.filter((f) => f.line_number === i + 1);
                     return (
                       <div key={i} ref={focus === i + 1 ? target : undefined}>
-                        <div className={`flex pr-6 ${here.length ? 'bg-crack/10' : focus === i + 1 ? 'bg-violet/10' : ''}`}>
+                        <div className={`flex pr-6 ${here.length ? 'bg-crack/10' : focus === i + 1 ? 'bg-accent/10' : ''}`}>
                           <span className="w-14 shrink-0 select-none pr-4 text-right text-faint">{i + 1}</span>
                           <span className="whitespace-pre text-ink">{text || ' '}</span>
                         </div>
@@ -187,7 +187,7 @@ function Code({ analysis, slug }: { analysis: ProjectAnalysis; slug: string }) {
 
 export default function CodePage() {
   return (
-    <Page title="Code and problems" lead="Every problem PreBreak found, on the line where it is, with a way to fix it.">
+    <Page title="Code and problems" lead="Every problem FixBefore found, on the line where it is, with a way to fix it.">
       <WithAnalysis>{(analysis, project) => <Code analysis={analysis} slug={project.slug} />}</WithAnalysis>
     </Page>
   );

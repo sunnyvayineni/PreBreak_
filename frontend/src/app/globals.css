@@ -2,88 +2,150 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/* Teal and ocean blue for the product, mint for what you change, red for what breaks. */
+:root,
+[data-theme='light'] {
   color-scheme: light;
-  --page: 240 243 250;
-  --sheet: 255 255 255;
-  --sunken: 230 235 246;
-  --line: 209 217 235;
-  --ink: 16 25 58;
-  --body: 62 73 107;
-  --faint: 88 100 134;
-  --violet: 84 72 214;
-  --on-violet: 255 255 255;
-  --current: 10 122 142;
-  --crack: 200 32 58;
-  --warn: 146 84 0;
-  --safe: 8 110 75;
-  --night: 16 25 58;
+  --page: 233 242 243;
+  --sheet: 252 254 254;
+  --sunken: 222 235 236;
+  --line: 199 217 220;
+  --ink: 20 44 54;
+  --body: 56 80 90;
+  --faint: 78 100 109;
+  --accent: 8 98 116;
+  --on-accent: 255 255 255;
+  --marker: 142 230 212;
+  --on-marker: 8 48 54;
+  --current: 40 92 170;
+  --crack: 192 28 58;
+  --warn: 158 70 22;
+  --safe: 16 112 78;
+  --night: 12 52 68;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --page: 12 17 38;
-  --sheet: 20 27 56;
-  --sunken: 30 39 76;
-  --line: 48 59 103;
-  --ink: 236 240 252;
-  --body: 187 196 224;
-  --faint: 148 159 195;
-  --violet: 152 144 255;
-  --on-violet: 14 18 48;
-  --current: 78 214 232;
-  --crack: 255 124 142;
-  --warn: 245 184 92;
-  --safe: 94 214 160;
-  --night: 8 12 29;
+  --page: 17 32 40;
+  --sheet: 24 43 52;
+  --sunken: 35 59 69;
+  --line: 50 78 89;
+  --ink: 236 243 243;
+  --body: 192 206 209;
+  --faint: 147 166 171;
+  --accent: 124 214 212;
+  --on-accent: 10 34 40;
+  --marker: 142 230 212;
+  --on-marker: 8 48 54;
+  --current: 134 178 245;
+  --crack: 255 138 146;
+  --warn: 246 172 138;
+  --safe: 118 206 150;
+  --night: 11 38 50;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
   }
-  body {
-    @apply bg-page text-body font-sans text-[15px] leading-relaxed antialiased;
+  html {
+    @apply bg-page;
   }
-  /* Headings use the wide cut of the typeface */
+  body {
+    @apply relative isolate text-body font-sans text-[15px] leading-relaxed antialiased;
+  }
   h1,
   h2,
   h3 {
     @apply text-ink;
-    font-stretch: 112%;
+    letter-spacing: -0.018em;
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 2px solid rgb(var(--violet));
+    outline: 2px solid rgb(var(--accent));
     outline-offset: 2px;
   }
   dialog::backdrop {
-    background: rgb(8 12 29 / 0.55);
+    background: rgb(4 8 16 / 0.65);
   }
   code {
     @apply font-mono text-[0.9em];
   }
 }
 
+/* Contour lines, like ripples spreading from a change. The file is only a shape; the color comes from the theme. */
+body::before,
+.scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgb(var(--accent) / 0.08);
+  mask: url('/contours.svg') 0 0 / 960px;
+}
+body::before {
+  position: fixed;
+}
+.scene {
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(100deg, rgb(var(--night)), color-mix(in srgb, rgb(var(--night)) 62%, #1f5f9e));
+}
+.scene::before {
+  background: linear-gradient(100deg, rgb(142 230 212 / 0.2), rgb(150 200 255 / 0.22));
+}
+
+/* Fainter where a menu is on top */
+aside.scene::before,
+dialog.scene::before {
+  opacity: 0.45;
+}
+
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-main {
-    @apply btn bg-violet text-on-violet hover:bg-violet/85;
+    @apply btn bg-accent text-on-accent hover:bg-accent/85;
   }
   .btn-quiet {
-    @apply btn border border-line bg-sheet text-ink hover:bg-sunken;
+    @apply btn border border-line bg-sheet text-ink hover:border-accent hover:text-accent;
   }
   .link {
-    @apply font-semibold text-violet underline-offset-4 hover:underline;
+    @apply font-semibold text-accent underline-offset-4 hover:underline;
   }
   .input {
-    @apply w-full rounded-lg border border-line bg-sheet px-3 py-2 text-sm text-ink placeholder:text-faint;
+    @apply w-full rounded-lg border border-line bg-sheet px-3 py-2 text-sm text-ink placeholder:text-faint transition-colors hover:border-faint;
   }
   .panel {
     @apply rounded-xl border border-line bg-sheet;
+    box-shadow: 0 1px 2px rgb(12 46 55 / 0.05), 0 6px 16px -8px rgb(12 46 55 / 0.12);
   }
+}
+
+/* A stroke of highlighter, for the part you change */
+.marker {
+  color: rgb(var(--on-marker));
+  background: rgb(var(--marker));
+}
+/* Quiet buttons on the petrol areas */
+.on-night .btn-quiet {
+  color: white;
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.28);
+}
+.on-night .btn-quiet:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.bg-night :focus-visible,
+.on-night :focus-visible {
+  outline-color: rgb(var(--marker));
+}
+/* The red wave an editor draws under a mistake */
+.squiggle {
+  text-decoration: underline wavy rgb(var(--crack)) 1.5px;
+  text-underline-offset: 5px;
 }
 
 /* A change travels outward from the component along its cracks */
@@ -106,6 +168,9 @@
   .crack-line {
     animation: none;
     stroke-dashoffset: 0;
+  }
+  .btn {
+    transform: none !important;
   }
   * {
     scroll-behavior: auto !important;
@@ -133,7 +198,29 @@
 }
 
 @media print {
-  .no-print {
+  /* Paper is white, whatever the screen shows */
+  :root,
+  [data-theme] {
+    color-scheme: light;
+    --page: 233 242 243;
+    --sheet: 252 254 254;
+    --sunken: 222 235 236;
+    --line: 199 217 220;
+    --ink: 20 44 54;
+    --body: 56 80 90;
+    --faint: 78 100 109;
+    --accent: 8 98 116;
+    --on-accent: 255 255 255;
+    --marker: 142 230 212;
+    --on-marker: 8 48 54;
+    --current: 40 92 170;
+    --crack: 192 28 58;
+    --warn: 158 70 22;
+    --safe: 16 112 78;
+    --night: 12 52 68;
+  }
+  .no-print,
+  body::before {
     display: none !important;
   }
   body {

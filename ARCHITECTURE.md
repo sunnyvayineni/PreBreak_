@@ -9,7 +9,7 @@ The browser only talks to Next.js, which passes `/api/backend/*` to Spring Boot 
 
 ## Services
 
-**Frontend** (`frontend/`). `src/lib/project.tsx` holds the open project for all dashboard pages. `src/lib/api.ts` is the only place that makes requests. Both color themes are defined in `src/app/globals.css`.
+**Frontend** (`frontend/`). `src/lib/project.tsx` holds the open project for all dashboard pages. `src/lib/api.ts` is the only place that makes requests. Both color themes are defined in `src/app/globals.css`. Click sounds are made in `src/lib/sound.ts`.
 
 **Backend** (`backend/`). Sign-up, sign-in, password change, account deletion and project records. Issues JWTs signed with `JWT_SECRET`.
 
