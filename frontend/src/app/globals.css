@@ -2,40 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: light;
-  --page: 240 243 250;
-  --sheet: 255 255 255;
-  --sunken: 230 235 246;
-  --line: 209 217 235;
-  --ink: 16 25 58;
-  --body: 62 73 107;
-  --faint: 88 100 134;
-  --violet: 84 72 214;
-  --on-violet: 255 255 255;
-  --current: 10 122 142;
-  --crack: 200 32 58;
-  --warn: 146 84 0;
-  --safe: 8 110 75;
-  --night: 16 25 58;
-}
-
+/* Colors come from the PreBreak emblem: slate, aqua and violet. Red is only for things that break. */
+:root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --page: 12 17 38;
-  --sheet: 20 27 56;
-  --sunken: 30 39 76;
-  --line: 48 59 103;
-  --ink: 236 240 252;
-  --body: 187 196 224;
-  --faint: 148 159 195;
-  --violet: 152 144 255;
-  --on-violet: 14 18 48;
-  --current: 78 214 232;
-  --crack: 255 124 142;
-  --warn: 245 184 92;
-  --safe: 94 214 160;
-  --night: 8 12 29;
+  --page: 14 21 34;
+  --sheet: 22 32 50;
+  --sunken: 33 46 69;
+  --line: 47 63 91;
+  --ink: 236 245 250;
+  --body: 184 199 218;
+  --faint: 145 163 187;
+  --accent: 56 224 222;
+  --on-accent: 5 26 36;
+  --spark: 158 138 255;
+  --current: 158 138 255;
+  --crack: 255 116 128;
+  --warn: 250 190 96;
+  --safe: 98 220 162;
+  --night: 9 14 24;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --page: 243 246 248;
+  --sheet: 255 255 255;
+  --sunken: 229 235 240;
+  --line: 205 215 224;
+  --ink: 13 24 40;
+  --body: 58 73 92;
+  --faint: 84 99 119;
+  --accent: 0 104 122;
+  --on-accent: 255 255 255;
+  --spark: 98 72 214;
+  --current: 98 72 214;
+  --crack: 200 34 62;
+  --warn: 146 84 0;
+  --safe: 8 110 75;
+  --night: 13 21 35;
 }
 
 @layer base {
@@ -45,20 +49,20 @@
   body {
     @apply bg-page text-body font-sans text-[15px] leading-relaxed antialiased;
   }
-  /* Headings use the wide cut of the typeface */
   h1,
   h2,
   h3 {
     @apply text-ink;
-    font-stretch: 112%;
+    @apply font-display;
+    letter-spacing: -0.012em;
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 2px solid rgb(var(--violet));
+    outline: 2px solid rgb(var(--accent));
     outline-offset: 2px;
   }
   dialog::backdrop {
-    background: rgb(8 12 29 / 0.55);
+    background: rgb(4 8 16 / 0.65);
   }
   code {
     @apply font-mono text-[0.9em];
@@ -67,23 +71,28 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-sm font-semibold whitespace-nowrap transition active:translate-y-px active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-main {
-    @apply btn bg-violet text-on-violet hover:bg-violet/85;
+    @apply btn bg-accent text-on-accent hover:bg-accent/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_1px_2px_rgb(0_0_0/0.3)];
   }
   .btn-quiet {
-    @apply btn border border-line bg-sheet text-ink hover:bg-sunken;
+    @apply btn border border-line bg-sheet text-ink hover:bg-sunken hover:border-faint;
   }
   .link {
-    @apply font-semibold text-violet underline-offset-4 hover:underline;
+    @apply font-semibold text-accent underline-offset-4 hover:underline;
   }
   .input {
-    @apply w-full rounded-lg border border-line bg-sheet px-3 py-2 text-sm text-ink placeholder:text-faint;
+    @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink placeholder:text-faint transition-colors hover:border-faint;
   }
   .panel {
-    @apply rounded-xl border border-line bg-sheet;
+    @apply rounded-2xl border border-line bg-sheet;
   }
+}
+
+/* Lets the emblem melt into the panel behind it */
+.emblem {
+  mask-image: radial-gradient(closest-side, black 78%, transparent);
 }
 
 /* A change travels outward from the component along its cracks */
@@ -106,6 +115,9 @@
   .crack-line {
     animation: none;
     stroke-dashoffset: 0;
+  }
+  .btn {
+    transform: none !important;
   }
   * {
     scroll-behavior: auto !important;
@@ -133,6 +145,26 @@
 }
 
 @media print {
+  /* Paper is white, whatever the screen shows */
+  :root,
+  [data-theme] {
+    color-scheme: light;
+    --page: 243 246 248;
+    --sheet: 255 255 255;
+    --sunken: 229 235 240;
+    --line: 205 215 224;
+    --ink: 13 24 40;
+    --body: 58 73 92;
+    --faint: 84 99 119;
+    --accent: 0 104 122;
+    --on-accent: 255 255 255;
+    --spark: 98 72 214;
+    --current: 98 72 214;
+    --crack: 200 34 62;
+    --warn: 146 84 0;
+    --safe: 8 110 75;
+    --night: 13 21 35;
+  }
   .no-print {
     display: none !important;
   }

@@ -85,9 +85,9 @@ function Import() {
             setDragging(false);
             choose(e.dataTransfer.files[0]);
           }}
-          className={`w-full rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors ${dragging ? 'border-violet bg-violet/10' : 'border-line hover:border-violet'}`}
+          className={`w-full rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors ${dragging ? 'border-accent bg-accent/10' : 'border-line hover:border-accent'}`}
         >
-          <UploadCloud className="mx-auto h-7 w-7 text-violet" aria-hidden />
+          <UploadCloud className="mx-auto h-7 w-7 text-accent" aria-hidden />
           <span className="mt-2 block font-semibold text-ink">{file ? file.name : 'Choose a ZIP of your code, or drop it here'}</span>
           <span className="block text-sm text-faint">{file ? `${(file.size / 1048576).toFixed(1)} MB. Click to choose another.` : 'Up to 100 MB. node_modules and build folders are ignored.'}</span>
         </button>
@@ -155,7 +155,7 @@ export default function ProjectsPage() {
                 router.push('/dashboard');
               }}
               className="btn-quiet"
-              aria-label={`Open ${p.name}`}
+              aria-label={`Open now: ${p.name}`}
             >
               {p.slug === project.slug ? 'Open now' : 'Open'}
             </button>

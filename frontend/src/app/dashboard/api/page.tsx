@@ -63,7 +63,7 @@ function Contracts({ slug, signedIn }: { slug: string; signedIn: boolean }) {
             </button>
           )}
           {signedIn ? (
-            <label className={`btn-main cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-violet ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+            <label className={`btn-main cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${busy ? 'pointer-events-none opacity-50' : ''}`}>
               <Busy on={busy} label="Comparing">
                 Compare with a new version
               </Busy>
@@ -96,9 +96,9 @@ function Contracts({ slug, signedIn }: { slug: string; signedIn: boolean }) {
           <ul className="panel max-h-[70vh] divide-y divide-line overflow-y-auto">
             {contracts.map((c) => (
               <li key={keyOf(c)}>
-                <button onClick={() => setChosen(keyOf(c))} aria-pressed={c === selected} className={`w-full px-4 py-3 text-left ${c === selected ? 'ring-2 ring-inset ring-violet' : 'hover:bg-sunken'}`}>
+                <button onClick={() => setChosen(keyOf(c))} aria-pressed={c === selected} className={`w-full px-4 py-3 text-left ${c === selected ? 'ring-2 ring-inset ring-accent' : 'hover:bg-sunken'}`}>
                   <span className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-violet">{c.method}</span>
+                    <span className="text-xs font-bold text-accent">{c.method}</span>
                     {STATUS[c.status].label && <Badge tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Badge>}
                   </span>
                   <span className="block break-all text-sm font-semibold text-ink">{c.path}</span>
@@ -111,7 +111,7 @@ function Contracts({ slug, signedIn }: { slug: string; signedIn: boolean }) {
             <section className="panel space-y-4 p-5 sm:p-6">
               <div>
                 <h3 className="break-all text-lg font-bold">{keyOf(selected)}</h3>
-                <Link href={codeLink(selected.location.replace(/:\d+$/, ''), Number(selected.location.match(/:(\d+)$/)?.[1]))} className="break-all text-sm text-faint hover:text-violet hover:underline">
+                <Link href={codeLink(selected.location.replace(/:\d+$/, ''), Number(selected.location.match(/:(\d+)$/)?.[1]))} className="break-all text-sm text-faint hover:text-accent hover:underline">
                   {selected.location.replace(/:(\d+)$/, ', line $1')}
                 </Link>
               </div>

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Logo } from '@/components/Logo';
+import { AuthLayout } from '@/components/AuthLayout';
 import { Busy, ErrorNote, Field } from '@/components/ui';
 import { account } from '@/lib/api';
 
@@ -48,12 +48,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-7 px-4 py-12">
-      <Link href="/" className="w-fit text-ink">
-        <Logo />
-      </Link>
+    <AuthLayout>
       <div>
-        <h1 className="text-2xl font-bold">{isNew ? 'Create your account' : 'Sign in'}</h1>
+        <h1 className="text-3xl font-bold">{isNew ? 'Create your account' : 'Sign in'}</h1>
         <p className="mt-1.5">{isNew ? 'You need one to import your own code. It is free.' : 'Open your projects.'}</p>
       </div>
       {options.google && (
@@ -86,7 +83,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               onChange={(e) => setPassword(e.target.value)}
               className="input !pr-16"
             />
-            <button type="button" onClick={() => setVisible(!visible)} aria-pressed={visible} aria-label="Show password" className="absolute inset-y-0 right-0 px-3 text-sm font-semibold text-violet">
+            <button type="button" onClick={() => setVisible(!visible)} aria-pressed={visible} aria-label="Show password" className="absolute inset-y-0 right-0 px-3 text-sm font-semibold text-accent">
               {visible ? 'Hide' : 'Show'}
             </button>
           </div>
@@ -113,6 +110,6 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         </Link>
         .
       </p>
-    </main>
+    </AuthLayout>
   );
 }

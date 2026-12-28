@@ -2,22 +2,19 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Logo } from '@/components/Logo';
+import { AuthLayout } from '@/components/AuthLayout';
 import { Busy, ErrorNote, Field } from '@/components/ui';
 import { account } from '@/lib/api';
 
 /** The narrow page around sign-in steps */
 export const AuthFrame: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-6 px-4 py-12">
-    <Link href="/" className="w-fit text-ink">
-      <Logo />
-    </Link>
-    <h1 className="text-2xl font-bold">{title}</h1>
+  <AuthLayout>
+    <h1 className="text-3xl font-bold">{title}</h1>
     {children}
     <Link href="/login" className="link w-fit text-sm">
       Back to sign in
     </Link>
-  </main>
+  </AuthLayout>
 );
 
 const NewLink = () => (

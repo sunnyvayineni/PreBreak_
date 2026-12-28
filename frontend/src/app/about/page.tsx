@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Logo } from '@/components/Logo';
+import { SoundButton } from '@/components/Sound';
 import { ThemeButton } from '@/components/ThemeButton';
 
 export const metadata: Metadata = {
@@ -100,15 +101,16 @@ export default function AboutPage() {
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
+          <SoundButton />
           <ThemeButton />
-          <Link href="/dashboard" className="btn-main">
+          <Link href="/dashboard" className="btn-main max-sm:hidden">
             Open the demo
           </Link>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-8 sm:pt-14">
-        <h1 className="max-w-3xl text-[clamp(2.2rem,5.5vw,4rem)] font-extrabold leading-[1.02] tracking-[-0.02em] [font-stretch:118%]">
+        <h1 className="max-w-3xl text-[clamp(2.2rem,5.5vw,4rem)] font-extrabold leading-[1.02] tracking-[-0.02em]">
           See what a change will break before you make it
         </h1>
         <p className="mt-5 max-w-2xl text-lg">
@@ -151,7 +153,7 @@ export default function AboutPage() {
                 {STEPS.map((s, i) => (
                   <li key={s.title} className="relative flex gap-5 pb-8 last:pb-0">
                     {i < STEPS.length - 1 && <span aria-hidden className="absolute bottom-0 left-[17px] top-9 w-px bg-line" />}
-                    <span aria-hidden className="z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet font-bold text-on-violet">
+                    <span aria-hidden className="z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-accent bg-page font-display font-bold text-accent">
                       {i + 1}
                     </span>
                     <div className="pt-1">

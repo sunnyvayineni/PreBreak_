@@ -7,6 +7,7 @@ import { BookOpen, LogOut, Menu, RefreshCw, Settings, X } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { NAV } from '@/components/nav';
 import { Search } from '@/components/Search';
+import { SoundButton } from '@/components/Sound';
 import { ThemeButton } from '@/components/ThemeButton';
 import { account } from '@/lib/api';
 import { DEMO, useProject } from '@/lib/project';
@@ -15,7 +16,7 @@ const NavLinks: React.FC = () => {
   const pathname = usePathname();
   const item = (href: string) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-      pathname === href ? 'bg-white/[0.14] text-white' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
+      pathname === href ? 'bg-[#38E0DE]/[0.13] text-[#7DF0EE]' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
     }`;
   return (
     <nav aria-label="Main" className="flex flex-1 flex-col gap-6 overflow-y-auto">
@@ -85,8 +86,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <a href="#content" className="btn-main sr-only z-50 focus:not-sr-only focus:fixed focus:left-4 focus:top-3">
         Skip to content
       </a>
-      <aside className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-7 bg-night p-4 lg:flex">
-        <Link href="/" className="px-3 pt-2 text-white">
+      <aside aria-label="Sidebar" className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-7 border-r border-line bg-night p-4 lg:flex">
+        <Link href="/" className="px-2 pt-2 text-white">
           <Logo />
         </Link>
         <NavLinks />
@@ -106,6 +107,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
           <NavLinks />
+          <div className="flex gap-2 px-3 pb-2 sm:hidden">
+            <SoundButton />
+            <ThemeButton />
+          </div>
         </div>
       </dialog>
 
@@ -120,7 +125,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </button>
           <div className="ml-auto flex items-center gap-2">
             <Search />
-            <ThemeButton />
+            <span className="hidden gap-2 sm:flex">
+              <SoundButton />
+              <ThemeButton />
+            </span>
             {mounted &&
               (user ? (
                 <button

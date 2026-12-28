@@ -100,7 +100,7 @@ function Map({ analysis }: { analysis: ProjectAnalysis }) {
                 setSelected(null);
               }}
               aria-pressed={level === l}
-              className={`rounded-md px-3 py-1.5 font-semibold ${level === l ? 'bg-violet text-on-violet' : 'text-ink'}`}
+              className={`rounded-md px-3 py-1.5 font-semibold ${level === l ? 'bg-accent text-on-accent' : 'text-ink'}`}
             >
               {l === 'parts' ? 'Components' : 'Files'}
             </button>
@@ -114,7 +114,7 @@ function Map({ analysis }: { analysis: ProjectAnalysis }) {
                 type="checkbox"
                 checked={!hidden.includes(k)}
                 onChange={() => setHidden(hidden.includes(k) ? hidden.filter((h) => h !== k) : [...hidden, k])}
-                className="h-4 w-4 accent-[rgb(var(--violet))]"
+                className="h-4 w-4 accent-[rgb(var(--accent))]"
               />
               {PLURAL[k]}
             </label>
@@ -130,8 +130,12 @@ function Map({ analysis }: { analysis: ProjectAnalysis }) {
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
-        <div className="panel h-[60vh] min-h-[400px] min-w-0 overflow-hidden">
+      <div className={`grid gap-4 ${node ? 'lg:grid-cols-[1fr_18rem]' : ''}`}>
+        <div
+          className="panel min-w-0 overflow-hidden"
+          // Only as tall as the picture needs, so a small project does not float in empty space
+          style={{ height: `clamp(340px, ${Math.max(0, ...placed.map((p) => p.y)) + 200}px, 65vh)` }}
+        >
           {placed.length === 0 ? (
             <p className="p-6">Nothing to show with these filters.</p>
           ) : (
@@ -146,7 +150,7 @@ function Map({ analysis }: { analysis: ProjectAnalysis }) {
             />
           )}
         </div>
-        <aside className="panel space-y-5 p-5" aria-live="polite">
+        <aside aria-label="Selected card" className={node ? 'panel space-y-5 p-5' : 'px-1 text-sm'} aria-live="polite">
           {node ? (
             <>
               <div>

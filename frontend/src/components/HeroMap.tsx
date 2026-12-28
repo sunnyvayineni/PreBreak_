@@ -19,7 +19,7 @@ export function HeroMap() {
   const node = NODES.find((n) => n.id === selected)!;
 
   return (
-    <div className="panel mt-12 overflow-hidden">
+    <div className="panel relative mt-12 overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line px-4 py-3 sm:px-6">
         <span className="text-sm font-semibold text-ink">If you change</span>
         <div className="flex flex-wrap gap-1.5">

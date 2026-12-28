@@ -177,7 +177,7 @@ export default function ReviewPage() {
                   {f.status === 'added' ? (
                     <span className="break-all">{f.path}</span>
                   ) : (
-                    <Link href={codeLink(f.path)} className="break-all text-ink hover:text-violet hover:underline">
+                    <Link href={codeLink(f.path)} className="break-all text-ink hover:text-accent hover:underline">
                       {f.path}
                     </Link>
                   )}

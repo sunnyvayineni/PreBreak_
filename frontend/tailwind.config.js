@@ -8,12 +8,13 @@ module.exports = {
     extend: {
       colors: Object.fromEntries(
         // Defined for both themes in globals.css
-        ['page', 'sheet', 'sunken', 'line', 'ink', 'body', 'faint', 'violet', 'on-violet', 'current', 'crack', 'warn', 'safe', 'night'].map(
+        ['page', 'sheet', 'sunken', 'line', 'ink', 'body', 'faint', 'accent', 'on-accent', 'spark', 'current', 'crack', 'warn', 'safe', 'night'].map(
           (name) => [name, token(name)]
         )
       ),
       fontFamily: {
-        sans: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
+        display: ['"Red Hat Display Variable"', 'system-ui', 'sans-serif'],
+        sans: ['"Red Hat Text Variable"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono Variable"', 'ui-monospace', 'monospace'],
       },
     },

@@ -61,10 +61,10 @@ export function Search() {
 
   return (
     <>
-      <button onClick={() => dialog.current?.showModal()} className="btn-quiet !px-3 font-normal text-faint" aria-label="Search">
+      <button onClick={() => dialog.current?.showModal()} className="btn-quiet !px-3 font-normal text-faint">
         <SearchIcon className="h-4 w-4" aria-hidden />
-        <span className="hidden md:inline">Search code and pages</span>
-        <kbd className="hidden rounded border border-line px-1.5 font-sans text-xs md:inline">Ctrl K</kbd>
+        <span className="sr-only md:not-sr-only">Search code and pages</span>
+        <kbd aria-hidden className="hidden rounded border border-line px-1.5 font-sans text-xs md:inline">Ctrl K</kbd>
       </button>
       <dialog
         ref={dialog}

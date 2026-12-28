@@ -104,7 +104,7 @@ function Impact({ analysis, slug }: { analysis: ProjectAnalysis; slug: string })
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-bold">{nameOf(node)}</h2>
-            <Link href={codeLink(node.file_path, node.line_number)} className="block truncate text-sm text-faint hover:text-violet hover:underline">
+            <Link href={codeLink(node.file_path, node.line_number)} className="block truncate text-sm text-faint hover:text-accent hover:underline">
               {node.file_path}
             </Link>
           </div>

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef } from 'react';
 import {
+  Background,
   Controls,
   type Edge,
   type EdgeProps,
@@ -23,13 +24,13 @@ const LOOKS: Record<Look, string> = {
   source: 'border-crack bg-crack text-white dark:text-night',
   hit: 'border-crack/60 bg-sheet text-ink',
   test: 'border-safe/70 border-dashed bg-sheet text-ink',
-  normal: 'border-line bg-sheet text-ink hover:border-violet',
+  normal: 'border-line bg-sheet text-ink hover:border-accent',
   dim: 'border-line bg-sheet text-ink opacity-35',
 };
 
 function Card({ data }: NodeProps<CardNode>) {
   return (
-    <div className={`w-[196px] rounded-lg border-[1.5px] px-3 py-2 ${LOOKS[data.look]}`} title={data.node.file_path}>
+    <div className={`w-[196px] rounded-[10px] border-[1.5px] px-3 py-2 ${LOOKS[data.look]}`} title={data.node.file_path}>
       <Handle type="target" position={data.flow === 'right' ? Position.Left : Position.Right} />
       <div className="truncate text-[13px] font-semibold leading-snug">{nameOf(data.node)}</div>
       <div className={`text-[11px] leading-snug ${data.look === 'source' ? '' : 'text-faint'}`}>{kindOf(data.node)}</div>
@@ -56,7 +57,7 @@ function Crack({ id, sourceX, sourceY, targetX, targetY, data }: EdgeProps<Crack
       style={{
         stroke: `rgb(var(--${data!.tone === 'line' ? 'faint' : data!.tone}))`,
         strokeWidth: data!.tone === 'line' ? 1.2 : 2,
-        opacity: data!.faded ? 0.12 : data!.tone === 'line' ? 0.45 : 0.9,
+        opacity: data!.faded ? 0.12 : data!.tone === 'line' ? 0.7 : 0.9,
         animationDelay: `${data!.delay}ms`,
       }}
     />
@@ -165,6 +166,7 @@ export function GraphCanvas({ placed, edges, mode, selected, onSelect, view, lab
           preventScrolling={false}
           proOptions={{ hideAttribution: false }}
         >
+          <Background gap={22} size={1.4} color="rgb(var(--line))" />
           {interactive && <Controls showInteractive={false} position="bottom-right" />}
         </ReactFlow>
       </ReactFlowProvider>
