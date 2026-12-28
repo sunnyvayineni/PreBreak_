@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LogOut, Menu, RefreshCw, Settings, X } from 'lucide-react';
+import { BookOpen, LogOut, Menu, RefreshCw, Settings, X } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { NAV } from '@/components/nav';
 import { Search } from '@/components/Search';
@@ -34,10 +34,16 @@ const NavLinks: React.FC = () => {
           </ul>
         </div>
       ))}
-      <Link href="/dashboard/settings" aria-current={pathname === '/dashboard/settings' ? 'page' : undefined} className={`mt-auto ${item('/dashboard/settings')}`}>
-        <Settings className="h-[18px] w-[18px]" aria-hidden />
-        Settings
-      </Link>
+      <div className="mt-auto space-y-0.5">
+        <Link href="/about" className={item('/about')}>
+          <BookOpen className="h-[18px] w-[18px]" aria-hidden />
+          About and how to use
+        </Link>
+        <Link href="/dashboard/settings" aria-current={pathname === '/dashboard/settings' ? 'page' : undefined} className={item('/dashboard/settings')}>
+          <Settings className="h-[18px] w-[18px]" aria-hidden />
+          Settings
+        </Link>
+      </div>
     </nav>
   );
 };
