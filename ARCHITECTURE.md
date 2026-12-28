@@ -30,6 +30,7 @@ The browser only talks to Next.js, which passes `/api/backend/*` to Spring Boot 
 - Archives are limited to 100 MB and 5,000 files, and paths that leave the project folder are refused.
 - Passwords are hashed with BCrypt.
 - Five wrong passwords in a row pause sign-in for that account for 15 minutes. Change this under `app.auth` in `backend/src/main/resources/application.yml`. Counts are kept in memory, so a restart clears them. Someone who knows an email address can cause this pause on purpose.
+- Password reset links are signed, work once and expire after 30 minutes. They are not stored. Existing sign-ins on other devices stay valid until they expire, at most 24 hours.
 - AI and GitHub keys stay in the browser tab and are sent only with the requests that need them.
 
 ## Limits

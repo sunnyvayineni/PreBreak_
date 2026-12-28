@@ -5,12 +5,15 @@ import com.devpilot.auth.model.User;
 import com.devpilot.auth.repository.UserRepository;
 import com.devpilot.auth.security.TooManyAttemptsException;
 import com.devpilot.auth.service.AuthService;
+import com.devpilot.auth.service.PasswordResetService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,6 +27,9 @@ class DevPilotBackendTests {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private PasswordResetService passwordResetService;
 
     @Test
     void testUserRegistrationAndLogin() {
@@ -129,5 +135,42 @@ class DevPilotBackendTests {
             assertThrows(IllegalArgumentException.class, () -> authService.login(new LoginRequest("nobody@devpilot.io", "x")));
         }
         assertThrows(TooManyAttemptsException.class, () -> authService.login(new LoginRequest("nobody@devpilot.io", "x")));
+    }
+
+    @Test
+    void testResetLinkWorksOnceAndEndsThePause() {
+        authService.register(RegisterRequest.builder()
+                .fullName("Kiran").email("kiran@devpilot.io").password("Password123!").build());
+        User user = userRepository.findByEmail("kiran@devpilot.io").orElseThrow();
+        for (int i = 0; i < 5; i++) {
+            assertThrows(AuthenticationException.class, () -> authService.login(new LoginRequest("kiran@devpilot.io", "wrong")));
+        }
+
+        String token = passwordResetService.createToken(user, Instant.now().plusSeconds(60));
+        passwordResetService.reset(token, "NewPassword456!");
+        assertNotNull(authService.login(new LoginRequest("kiran@devpilot.io", "NewPassword456!")).getAccessToken());
+
+        assertThrows(IllegalArgumentException.class, () -> passwordResetService.reset(token, "Another789!"));
+    }
+
+    @Test
+    void testForgedAndExpiredResetLinksAreRefused() {
+        for (String email : new String[]{"one@reset.io", "two@reset.io"}) {
+            authService.register(RegisterRequest.builder().fullName("R").email(email).password("Password123!").build());
+        }
+        User one = userRepository.findByEmail("one@reset.io").orElseThrow();
+        User two = userRepository.findByEmail("two@reset.io").orElseThrow();
+        String valid = passwordResetService.createToken(one, Instant.now().plusSeconds(60));
+        String forTwo = passwordResetService.createToken(two, Instant.now().plusSeconds(60));
+        String[] parts = valid.split("\\.");
+
+        for (String bad : new String[]{
+                passwordResetService.createToken(one, Instant.now().minusSeconds(1)),
+                forTwo.split("\\.")[0] + "." + parts[1] + "." + parts[2],       // someone else's account
+                parts[0] + "." + (Long.parseLong(parts[1]) + 9999) + "." + parts[2], // a longer life
+                parts[0] + "." + parts[1] + ".", "a.b.c", "..", "x"}) {
+            assertThrows(IllegalArgumentException.class, () -> passwordResetService.reset(bad, "Another789!"), bad);
+        }
+        assertNotNull(authService.login(new LoginRequest("one@reset.io", "Password123!")).getAccessToken());
     }
 }

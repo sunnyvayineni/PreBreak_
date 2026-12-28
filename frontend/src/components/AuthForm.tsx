@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/Logo';
@@ -16,7 +16,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [canReset, setCanReset] = useState(false);
   const isNew = mode === 'signup';
+
+  useEffect(() => {
+    if (!isNew) account.options().then((o) => setCanReset(o.passwordReset)).catch(() => setCanReset(false));
+  }, [isNew]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,6 +89,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           </Busy>
         </button>
       </form>
+      {canReset && (
+        <Link href="/forgot" className="link w-fit text-sm">
+          Forgot your password?
+        </Link>
+      )}
       <p className="text-sm">
         {isNew ? 'Already have an account? ' : 'New here? '}
         <Link href={isNew ? '/login' : '/signup'} className="link">

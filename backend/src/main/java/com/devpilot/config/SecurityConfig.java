@@ -78,6 +78,9 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/auth/register",
                                 "/auth/login",
+                                "/auth/options",
+                                "/auth/forgot-password",
+                                "/auth/reset-password",
                                 "/error",
                                 "/h2-console/**",
                                 "/actuator/health",

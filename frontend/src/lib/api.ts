@@ -238,6 +238,10 @@ const startSession = (data: AuthResponse) => {
 };
 
 export const account = {
+  options: () => request<{ passwordReset: boolean }>('/api/backend/auth/options'),
+  forgotPassword: (email: string) => request<unknown>('/api/backend/auth/forgot-password', json({ email })),
+  resetPassword: (token: string, newPassword: string) =>
+    request<unknown>('/api/backend/auth/reset-password', json({ token, newPassword })),
   login: async (identifier: string, password: string) =>
     startSession(await request<AuthResponse>('/api/backend/auth/login', json({ identifier, password }))),
   register: async (values: { fullName: string; email?: string; phoneNumber?: string; password: string }) =>

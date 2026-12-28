@@ -102,6 +102,29 @@ public class AuthDTOs {
         public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
     }
 
+    public static class ForgotPasswordRequest {
+        @NotBlank(message = "Enter your email address")
+        @Size(max = 100, message = "That email address is too long")
+        private String email;
+
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+    }
+
+    public static class ResetPasswordRequest {
+        @NotBlank(message = "This link is incomplete. Open it from the email again, or ask for a new one.")
+        private String token;
+
+        @NotBlank(message = "Enter a new password")
+        @Size(min = 8, max = 72, message = "The new password must have 8 to 72 characters")
+        private String newPassword;
+
+        public String getToken() { return token; }
+        public void setToken(String token) { this.token = token; }
+        public String getNewPassword() { return newPassword; }
+        public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
+    }
+
     public static class DeleteAccountRequest {
         @NotBlank(message = "Enter your password")
         private String password;

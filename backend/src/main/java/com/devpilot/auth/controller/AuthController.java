@@ -3,6 +3,7 @@ package com.devpilot.auth.controller;
 import com.devpilot.auth.dto.AuthDTOs.*;
 import com.devpilot.auth.security.TooManyAttemptsException;
 import com.devpilot.auth.service.AuthService;
+import com.devpilot.auth.service.PasswordResetService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -15,9 +16,11 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
     }
 
     @PostMapping("/register")
@@ -43,6 +46,32 @@ public class AuthController {
             throw e; // answered with 429 by ApiExceptionHandler
         } catch (Exception e) {
             return ResponseEntity.status(401).body(Map.of("error", "The email, mobile number or password is not correct."));
+        }
+    }
+
+    /** What the sign-in page can offer on this server. */
+    @GetMapping("/options")
+    public Map<String, Boolean> options() {
+        return Map.of("passwordReset", passwordResetService.isAvailable());
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        try {
+            passwordResetService.request(request.getEmail());
+            return ResponseEntity.ok(Map.of("status", "SENT_IF_REGISTERED"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        try {
+            passwordResetService.reset(request.getToken(), request.getNewPassword());
+            return ResponseEntity.ok(Map.of("status", "CHANGED"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 

@@ -84,6 +84,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for how they work together.
 
 The ShopSphere demo is open to everyone. Sign up to import your own projects; only your account can see them.
 
+### "Forgot password" emails
+
+```bash
+./start.sh email    # asks for Gmail or Resend, and saves the settings in .env
+./start.sh          # restart to use them
+```
+
+Until this is set up, the sign-in page does not offer a password reset. For Gmail you need 2-Step Verification and an [app password](https://myaccount.google.com/apppasswords), not your normal password. When you put PreBreak online, set `APP_URL` in `.env` to its address, because the links in the emails start with it.
+
 ---
 
 ## Demo Project Included: ShopSphere

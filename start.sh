@@ -2,9 +2,8 @@
 set -e
 
 echo "=========================================================="
-echo "   🚀 DevPilot — Launching Enterprise Platform Services"
+echo "   PreBreak"
 echo "=========================================================="
-echo "Platform Stack: Next.js 14 | Spring Boot 3.3 | FastAPI | PostgreSQL 16"
 echo ""
 
 MODE="${1:-docker}"
@@ -19,7 +18,55 @@ if grep -q "^JWT_SECRET=$DEFAULT_SECRET" .env; then
     echo "🔑 Generated a private JWT_SECRET in .env (everyone has to sign in again)"
 fi
 
-if [ "$MODE" = "docker" ]; then
+# Replaces a setting in .env, or adds it
+save() {
+    (umask 077; : > .env.tmp)
+    grep -v "^$1=" .env > .env.tmp || true
+    printf '%s=%s\n' "$1" "$2" >> .env.tmp
+    cat .env.tmp > .env && rm .env.tmp
+}
+
+if [ "$MODE" = "email" ]; then
+    echo "Set up the emails for \"forgot password\""
+    echo "  1) Gmail   needs an app password: https://myaccount.google.com/apppasswords"
+    echo "  2) Resend  needs an API key and a domain you verified: https://resend.com"
+    echo "  3) Turn emails off"
+    read -r -p "Choose 1, 2 or 3: " CHOICE
+    case "$CHOICE" in
+        1)
+            read -r -p "Your Gmail address: " FROM
+            read -r -s -p "App password (16 letters, stays hidden): " SECRET; echo
+            HOST=smtp.gmail.com; LOGIN="$FROM"; SECRET="${SECRET// /}" ;;
+        2)
+            read -r -p "Send from (an address at your domain): " FROM
+            read -r -s -p "API key (starts with re_, stays hidden): " SECRET; echo
+            HOST=smtp.resend.com; LOGIN=resend ;;
+        3) HOST=""; LOGIN=""; SECRET=""; FROM="" ;;
+        *) echo "Please choose 1, 2 or 3."; exit 1 ;;
+    esac
+    if [ "$CHOICE" != 3 ] && { [[ "$FROM" != *@*.* ]] || [ -z "$SECRET" ]; }; then
+        echo "Nothing was saved: an email address and a password or key are needed."
+        exit 1
+    fi
+    if [[ "$SECRET$FROM" =~ [^A-Za-z0-9@._+-] ]]; then
+        echo "Nothing was saved: the address or password contains characters that do not belong there."
+        exit 1
+    fi
+    if [ -n "$HOST" ]; then
+        echo "Sending a test email to $FROM ..."
+        # The password goes in through a pipe, so it does not show up in the list of running programs
+        if ! printf 'user = "%s:%s"\n' "$LOGIN" "$SECRET" | curl -sS --max-time 30 --ssl-reqd -K - "smtp://$HOST:587" \
+            --mail-from "$FROM" --mail-rcpt "$FROM" \
+            -T <(printf 'From: %s\r\nTo: %s\r\nSubject: PreBreak can send email\r\n\r\nThe setup worked.\r\n' "$FROM" "$FROM"); then
+            echo "Nothing was saved: the test email could not be sent. Check the address and the password or key."
+            exit 1
+        fi
+    fi
+    save MAIL_HOST "$HOST"; save MAIL_PORT 587; save MAIL_USERNAME "$LOGIN"; save MAIL_PASSWORD "$SECRET"; save MAIL_FROM "$FROM"
+    chmod 600 .env
+    echo "✅ Saved in .env. Run ./start.sh to use it."
+
+elif [ "$MODE" = "docker" ]; then
     echo "🐳 Mode: Docker Compose"
     if ! docker info > /dev/null 2>&1; then
         echo "⚠️  Docker daemon is not responding. Starting Docker Desktop..."
@@ -38,7 +85,7 @@ if [ "$MODE" = "docker" ]; then
 
     echo ""
     echo "=========================================================="
-    echo "✅ DevPilot Platform is Online!"
+    echo "✅ PreBreak is starting. The first start can take a minute."
     echo "=========================================================="
     echo "🌐 Frontend Dashboard:    http://localhost:3000"
     echo "☕ Backend API:          http://localhost:8080/api"
@@ -47,8 +94,9 @@ if [ "$MODE" = "docker" ]; then
 
 elif [ "$MODE" = "local" ]; then
     # Both services need the same secret. The rest of .env describes the Docker setup.
-    for name in JWT_SECRET GEMINI_API_KEY GEMINI_MODEL; do
-        export "$name=$(grep "^$name=" .env | tail -1 | cut -d= -f2-)"
+    for name in JWT_SECRET GEMINI_API_KEY GEMINI_MODEL APP_URL MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM; do
+        value="$(grep "^$name=" .env | tail -1 | cut -d= -f2- || true)"
+        [ -z "$value" ] || export "$name=$value"
     done
     echo "💻 Mode: Native Local Development (Zero Containers)"
     echo "Starting Analysis Service (Python FastAPI) on port 8000..."
@@ -66,6 +114,6 @@ elif [ "$MODE" = "local" ]; then
     trap "kill $PID_FASTAPI $PID_BACKEND $PID_FRONTEND" EXIT
     wait
 else
-    echo "Usage: ./start.sh [docker|local]"
+    echo "Usage: ./start.sh [docker|local|email]"
     exit 1
 fi

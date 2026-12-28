@@ -52,8 +52,8 @@ export const Severity: React.FC<{ level: string }> = ({ level }) => (
 
 export const ErrorNote: React.FC<{ message: string | null }> = ({ message }) =>
   message ? (
-    <div role="alert" className="flex items-start gap-2 rounded-lg bg-crack/10 px-3 py-2.5 text-sm text-crack">
-      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+    <div role="alert" className="flex items-start gap-2 rounded-lg bg-crack/10 px-3 py-2.5 text-sm text-ink">
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-crack" aria-hidden />
       <span>{message}</span>
     </div>
   ) : null;

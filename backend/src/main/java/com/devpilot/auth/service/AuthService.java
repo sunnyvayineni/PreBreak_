@@ -181,7 +181,7 @@ public class AuthService {
     }
 
     /** The same for email, mobile number and Settings, so switching between them gives no extra guesses. */
-    private static String attemptKey(User user) {
+    static String attemptKey(User user) {
         return "user:" + user.getId();
     }
 }

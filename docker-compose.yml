@@ -55,6 +55,12 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpilot_secure_pass_2026}
       JWT_SECRET: ${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
       ANALYSIS_SERVICE_URL: http://analysis-service:8000
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     volumes:
       - project_files:/root/.devpilot
 
