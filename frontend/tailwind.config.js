@@ -1,40 +1,21 @@
+const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
-  ],
-  darkMode: 'class',
+  content: ['./src/**/*.{ts,tsx}'],
+  darkMode: ['selector', '[data-theme="dark"]'],
   theme: {
     extend: {
-      colors: {
-        background: '#F8FAFC',
-        secondary: '#FFFFFF',
-        tertiary: '#F1F5F9',
-        elevated: '#FFFFFF',
-        card: '#FFFFFF',
-        border: '#E2E8F0',
-        'border-light': '#F1F5F9',
-        primaryText: '#1E293B',
-        secondaryText: '#475569',
-        mutedText: '#64748B',
-        accent: {
-          DEFAULT: '#0F172A',
-          hover: '#1E293B',
-          light: '#334155',
-        },
-        success: '#16A34A',
-        warning: '#D97706',
-        danger: '#DC2626',
-        info: '#2563EB',
-      },
+      colors: Object.fromEntries(
+        // Defined for both themes in globals.css
+        ['page', 'sheet', 'sunken', 'line', 'ink', 'body', 'faint', 'violet', 'on-violet', 'current', 'crack', 'warn', 'safe', 'night'].map(
+          (name) => [name, token(name)]
+        )
+      ),
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
-        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+        sans: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono Variable"', 'ui-monospace', 'monospace'],
       },
     },
   },
-  plugins: [],
-}
+};

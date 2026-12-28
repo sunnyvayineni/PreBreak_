@@ -133,6 +133,7 @@ export interface ReviewResult {
   contract_changes: EndpointContract[];
   new_findings: Finding[];
   skipped_files: string[];
+  markdown: string;
 }
 
 export interface MigrationStatement {
@@ -174,8 +175,14 @@ const form = (values: Record<string, string | File>): RequestInit => {
   return { method: 'POST', body };
 };
 
+export interface ProjectInfo {
+  slug: string;
+  name: string;
+  description: string;
+}
+
 export const engine = {
-  projects: () => engineRequest<{ slug: string; name: string; description: string }[]>('/projects'),
+  projects: () => engineRequest<ProjectInfo[]>('/projects'),
   project: (id: string) => engineRequest<ProjectAnalysis>(projectPath(id)),
   reanalyze: (id: string) => engineRequest<ProjectAnalysis>(projectPath(id, '/reanalyze'), { method: 'POST' }),
   remove: (id: string) => engineRequest<unknown>(projectPath(id), { method: 'DELETE' }),
@@ -209,40 +216,45 @@ export const engine = {
   },
 };
 
-export interface AuthResponse {
+interface AuthResponse {
   accessToken: string;
-  userId: number;
   fullName: string;
   email: string;
   phoneNumber?: string;
-  authProvider?: string;
-  subscriptionPlan?: string;
 }
 
-export const backend = {
-  auth: (path: string, body: unknown) => request<AuthResponse>(`/api/backend/auth/${path}`, json(body)),
-  subscribe: (body: unknown) =>
-    request<{ plan: string; user: AuthResponse }>(
-      '/api/backend/auth/subscribe',
-      json(body, { Authorization: `Bearer ${localStorage.getItem('devpilot_token')}` })
-    ),
+export interface User {
+  name: string;
+  email: string;
+  phoneNumber?: string;
+}
+
+const signed = () => ({ Authorization: `Bearer ${localStorage.getItem('devpilot_token')}` });
+
+const startSession = (data: AuthResponse) => {
+  localStorage.setItem('devpilot_token', data.accessToken);
+  const user: User = { name: data.fullName, email: data.email, phoneNumber: data.phoneNumber };
+  localStorage.setItem('devpilot_user', JSON.stringify(user));
 };
 
-/** Remembers the signed-in user for the dashboard header. */
-export function saveSession(data: AuthResponse) {
-  const plan = data.subscriptionPlan || 'FREE';
-  localStorage.setItem('devpilot_token', data.accessToken);
-  localStorage.setItem(
-    'devpilot_user',
-    JSON.stringify({
-      id: data.userId,
-      name: data.fullName,
-      email: data.email,
-      phoneNumber: data.phoneNumber,
-      authProvider: data.authProvider || 'LOCAL',
-      plan,
-      avatar: (data.fullName || 'DP').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase(),
-    })
-  );
-  localStorage.setItem('devpilot_plan', plan);
-}
+export const account = {
+  login: async (identifier: string, password: string) =>
+    startSession(await request<AuthResponse>('/api/backend/auth/login', json({ identifier, password }))),
+  register: async (values: { fullName: string; email?: string; phoneNumber?: string; password: string }) =>
+    startSession(await request<AuthResponse>('/api/backend/auth/register', json(values))),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<unknown>('/api/backend/auth/password', json({ currentPassword, newPassword }, signed())),
+  delete: (password: string) => request<unknown>('/api/backend/auth/delete-account', json({ password }, signed())),
+  current: (): User | null => {
+    try {
+      return localStorage.getItem('devpilot_token') ? JSON.parse(localStorage.getItem('devpilot_user') || 'null') : null;
+    } catch {
+      return null;
+    }
+  },
+  /** Leaves nothing of this user behind in the browser. */
+  signOut: () => {
+    ['devpilot_token', 'devpilot_user', 'devpilot_plan', 'active_project_id', 'prebreak_projects'].forEach((k) => localStorage.removeItem(k));
+    sessionStorage.clear();
+  },
+};

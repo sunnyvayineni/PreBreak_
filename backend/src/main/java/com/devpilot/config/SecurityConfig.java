@@ -78,7 +78,6 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/auth/register",
                                 "/auth/login",
-                                "/auth/oauth/**",
                                 "/error",
                                 "/h2-console/**",
                                 "/actuator/health",

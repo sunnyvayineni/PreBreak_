@@ -39,7 +39,7 @@ from models.schemas import (
 )
 from review.contracts import compare_contracts, list_contracts
 from review.migrations import check_migration, migration_files
-from review.pull_request import DiffDoesNotMatch, review_diff
+from review.pull_request import DiffDoesNotMatch, review_diff, to_markdown
 
 log = logging.getLogger("prebreak")
 
@@ -333,6 +333,7 @@ def review(project_id: str, req: ReviewRequest, owner: Optional[str] = Depends(c
     except DiffDoesNotMatch as e:
         raise HTTPException(status_code=400, detail=str(e))
     result.title = title
+    result.markdown = to_markdown(result)
     return result
 
 @app.get("/project/{project_id}/contracts", response_model=List[EndpointContract])

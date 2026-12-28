@@ -183,6 +183,7 @@ class ReviewResult(BaseModel):
     contract_changes: List[EndpointContract]
     new_findings: List[Finding]
     skipped_files: List[str] = Field(default_factory=list)
+    markdown: str = ""  # the same review, ready to paste into a pull request
 
 class MigrationRequest(BaseModel):
     sql: str = Field(max_length=500_000)

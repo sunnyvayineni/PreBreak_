@@ -1,33 +1,29 @@
-# PreBreak 🚀
+# PreBreak
 
 > **Know what breaks before you push.**  
 > Change impact analysis for Java, TypeScript and Python codebases.
 
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)]()
-[![Platform](https://img.shields.io/badge/stack-Next.js%20%7C%20Spring%20Boot%20%7C%20FastAPI%20%7C%20PostgreSQL-blue.svg)]()
 [![License](https://img.shields.io/badge/license-MIT-green.svg)]()
 
 ---
 
-## 💡 What is PreBreak?
+Change one function and something far away stops working. PreBreak reads your code and shows every screen, endpoint and test that depends on the part you are about to touch.
 
-When working in complex, fast-growing software projects, every minor modification to a service, API, database schema, or utility function can trigger unforeseen cascading failures across dependent modules.
+![Change impact](docs/impact.png)
 
-**PreBreak** is a developer SaaS platform that parses and understands your existing codebase through **deterministic AST static analysis and graph computation**.
+## What you can do
 
-### The Core Question Answered:
-> *"Know what breaks before you push: If I change this component, what else could break?"*
+| You want to | Open |
+| :--- | :--- |
+| Know what depends on some code before you edit it | One component |
+| Know whether a pull request breaks something | Pull request or diff |
+| Know whether a new API version breaks its clients | New API version |
+| Know whether a SQL migration is safe to run | Database migration |
+| See how the code fits together | Map |
+| Find leaked keys, slow queries and untested code | Code and problems |
+| Ask in your own words | Ask a question |
 
----
-
-## 🌟 What It Does
-
-- **Change impact**: pick a class, function, endpoint or component and see every caller, endpoint, screen and test that depends on it.
-- **Pull request review**: paste a `git diff` or a GitHub pull request URL. PreBreak applies the change to a copy of your code and reports removed endpoints, changed signatures with the exact lines that still use the old one, payload fields that break clients, new findings, and the tests to run.
-- **API compatibility**: lists your endpoints and who calls them. Upload a newer version to see which ones break.
-- **Database migration check**: finds data loss, long locks, and columns your code still uses, before you run the SQL.
-- **Findings**: leaked keys, SQL injection patterns, N+1 queries, untested services and more, shown on the line they refer to.
-- **AI Co-Pilot**: answers from your project's graph. Add a Gemini, OpenAI or Anthropic key in Settings to have a model phrase the answers.
+Press Ctrl+K (Cmd+K on a Mac) anywhere to jump to a component, file or page.
 
 Supported code: Java (Spring, JPA), TypeScript and JavaScript (React, Next.js, Express), Python (FastAPI, Flask, SQLAlchemy).
 
@@ -35,7 +31,7 @@ PreBreak reads code without running it. It cannot see calls made through reflect
 
 ---
 
-## 🔁 Use It Before You Push, and in CI
+## Use It Before You Push, and in CI
 
 ```bash
 pip install pydantic networkx
@@ -65,17 +61,17 @@ The report appears in the job summary. The PreBreak repository has to be public,
 
 ---
 
-## 🏗️ Architecture Stack
+## Built with
 
-- **Frontend**: Next.js 14, React 18, TypeScript, Tailwind CSS, Lucide Icons, Interactive Graph Canvas.
-- **Backend Orchestrator**: Java 17+, Spring Boot 3.x, Spring Data JPA, Spring Security, JWT Auth.
-- **Analysis Engine**: Python 3.13, FastAPI, NetworkX, static parsers.
-- **Data & Cache**: PostgreSQL 16 (relational schema & graph storage), Redis 7 (job queue & rate limiting).
-- **Containerization**: Docker Compose.
+- **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS, React Flow
+- **Backend**: Java 17, Spring Boot 3, PostgreSQL. Accounts and project records.
+- **Analysis engine**: Python 3.13, FastAPI, NetworkX. Reads the code and builds the dependency graph.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for how they work together.
 
 ---
 
-## 🚀 Quick Start (Docker Compose)
+## Quick Start (Docker Compose)
 
 ```bash
 ./start.sh          # Docker: builds and starts everything, and creates .env with a private JWT secret
@@ -90,6 +86,6 @@ The ShopSphere demo is open to everyone. Sign up to import your own projects; on
 
 ---
 
-## 🧪 Demo Project Included: ShopSphere
+## Demo Project Included: ShopSphere
 
 PreBreak includes a controlled multi-tier e-commerce sample codebase located in `/demo-project` (`ShopSphere`) with realistic cross-layer dependencies (React -> Spring Boot -> PostgreSQL) to demonstrate instant change impact analysis on `OrderService.java`.

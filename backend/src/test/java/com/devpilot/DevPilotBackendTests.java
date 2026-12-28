@@ -86,11 +86,21 @@ class DevPilotBackendTests {
     }
 
     @Test
-    void testUnverifiedOAuthIsRefused() {
+    void testChangePasswordAndDeleteAccount() {
         authService.register(RegisterRequest.builder()
-                .fullName("Victim").email("victim@devpilot.io").password("Password123!").build());
+                .fullName("Ravi").email("ravi@devpilot.io").password("Password123!").build());
 
-        assertThrows(IllegalStateException.class, () -> authService.oauthLogin(
-                new OAuthLoginRequest("google", "victim@devpilot.io", "Attacker", "x", "")));
+        ChangePasswordRequest change = new ChangePasswordRequest();
+        change.setCurrentPassword("wrong");
+        change.setNewPassword("NewPassword456!");
+        assertThrows(IllegalArgumentException.class, () -> authService.changePassword("ravi@devpilot.io", change));
+
+        change.setCurrentPassword("Password123!");
+        authService.changePassword("ravi@devpilot.io", change);
+        assertNotNull(authService.login(LoginRequest.builder()
+                .email("ravi@devpilot.io").password("NewPassword456!").build()).getAccessToken());
+
+        authService.deleteAccount("ravi@devpilot.io", "NewPassword456!");
+        assertTrue(userRepository.findByEmail("ravi@devpilot.io").isEmpty());
     }
 }

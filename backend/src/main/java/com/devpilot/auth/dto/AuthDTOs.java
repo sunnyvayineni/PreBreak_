@@ -15,7 +15,7 @@ public class AuthDTOs {
         private String phoneNumber;
 
         @NotBlank(message = "Password is required")
-        @Size(min = 6, message = "Password must be at least 6 characters")
+        @Size(min = 8, max = 72, message = "Password must have 8 to 72 characters")
         private String password;
 
         private String authProvider = "LOCAL";
@@ -88,68 +88,26 @@ public class AuthDTOs {
         }
     }
 
-    public static class OAuthLoginRequest {
-        @NotBlank(message = "Provider is required")
-        private String provider; // "google", "github"
+    public static class ChangePasswordRequest {
+        @NotBlank(message = "Enter your current password")
+        private String currentPassword;
 
-        @NotBlank(message = "Email is required")
-        private String email;
+        @NotBlank(message = "Enter a new password")
+        @Size(min = 8, max = 72, message = "The new password must have 8 to 72 characters")
+        private String newPassword;
 
-        private String fullName;
-        private String providerId;
-        private String avatarUrl;
-
-        public OAuthLoginRequest() {}
-        public OAuthLoginRequest(String provider, String email, String fullName, String providerId, String avatarUrl) {
-            this.provider = provider;
-            this.email = email;
-            this.fullName = fullName;
-            this.providerId = providerId;
-            this.avatarUrl = avatarUrl;
-        }
-
-        public String getProvider() { return provider; }
-        public void setProvider(String provider) { this.provider = provider; }
-        public String getEmail() { return email; }
-        public void setEmail(String email) { this.email = email; }
-        public String getFullName() { return fullName; }
-        public void setFullName(String fullName) { this.fullName = fullName; }
-        public String getProviderId() { return providerId; }
-        public void setProviderId(String providerId) { this.providerId = providerId; }
-        public String getAvatarUrl() { return avatarUrl; }
-        public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+        public String getCurrentPassword() { return currentPassword; }
+        public void setCurrentPassword(String currentPassword) { this.currentPassword = currentPassword; }
+        public String getNewPassword() { return newPassword; }
+        public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
     }
 
-    public static class SubscriptionRequest {
-        private String email;
-        private String planName; // "PRO", "ENTERPRISE"
-        private Integer months;
-        private Double amount;
-        private String paymentMethod; // "UPI", "CARD", "NETBANKING"
-        private String transactionId;
+    public static class DeleteAccountRequest {
+        @NotBlank(message = "Enter your password")
+        private String password;
 
-        public SubscriptionRequest() {}
-        public SubscriptionRequest(String email, String planName, Integer months, Double amount, String paymentMethod, String transactionId) {
-            this.email = email;
-            this.planName = planName;
-            this.months = months;
-            this.amount = amount;
-            this.paymentMethod = paymentMethod;
-            this.transactionId = transactionId;
-        }
-
-        public String getEmail() { return email; }
-        public void setEmail(String email) { this.email = email; }
-        public String getPlanName() { return planName; }
-        public void setPlanName(String planName) { this.planName = planName; }
-        public Integer getMonths() { return months; }
-        public void setMonths(Integer months) { this.months = months; }
-        public Double getAmount() { return amount; }
-        public void setAmount(Double amount) { this.amount = amount; }
-        public String getPaymentMethod() { return paymentMethod; }
-        public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
-        public String getTransactionId() { return transactionId; }
-        public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
     }
 
     public static class AuthResponse {

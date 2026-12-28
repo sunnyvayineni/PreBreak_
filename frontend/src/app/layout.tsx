@@ -1,29 +1,28 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import '@fontsource-variable/archivo/standard.css';
+import '@fontsource-variable/jetbrains-mono/index.css';
+import '@xyflow/react/dist/style.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'PreBreak — Know what breaks before you push',
-  description: 'AI-Powered Software Engineering Analyzer & Change Impact Intelligence Platform. Calculate blast radius and cascading failures before commit.',
+  title: { default: 'PreBreak: know what breaks before you push', template: '%s | PreBreak' },
+  description:
+    'See every screen, endpoint and test that depends on the code you are about to change. For Java, TypeScript and Python.',
+  icons: { icon: '/icon.svg' },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+
+// Runs before the first paint so the page never flashes in the wrong theme
+const THEME = `try{var t=localStorage.getItem('prebreak_theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
+        <script dangerouslySetInnerHTML={{ __html: THEME }} />
       </head>
-      <body className="bg-background text-primaryText min-h-screen antialiased selection:bg-black selection:text-white">
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

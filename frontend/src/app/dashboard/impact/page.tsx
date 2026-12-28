@@ -1,370 +1,176 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Header } from '@/components/Header';
-import { ProjectState } from '@/components/ProjectState';
-import { useProject } from '@/lib/useProject';
-import { RiskMeter } from '@/components/RiskMeter';
-import {
-  engine,
-  ImpactResult,
-} from '@/lib/api';
-import {
-  Zap,
-  Layers,
-  ArrowRight,
-  ShieldAlert,
-  CheckCircle2,
-  FileCode2,
-  Network,
-  Sparkles,
-  Search,
-  ExternalLink,
-  ChevronRight,
-  BotMessageSquare,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { codeLink, ComponentList, ErrorNote, HowItWorks, impactLink, Loading, Page, SEVERITY } from '@/components/ui';
+import { WithAnalysis } from '@/components/WithAnalysis';
+import { engine, ImpactResult, ProjectAnalysis } from '@/lib/api';
+import { kindOf, mostUsed, nameOf } from '@/lib/graph';
+import { loadSettings } from '@/lib/settings';
 
-export default function ChangeImpactPage() {
-  const { project, analysis, error, isAnalyzing, reanalyze } = useProject();
-  const [impactData, setImpactData] = useState<ImpactResult | null>(null);
-  const [impactError, setImpactError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const latestRequest = useRef('');
+const ImpactMap = dynamic(() => import('@/components/ImpactMap').then((m) => m.ImpactMap), { ssr: false });
 
-  const nodes = analysis?.nodes ?? [];
-  const selectedNode = impactData?.target_component;
-
-  // The components most others rely on are the riskiest ones to change
-  const suggestions = useMemo(() => {
-    const dependents = new Map<string, number>();
-    analysis?.edges.forEach((e) => dependents.set(e.target, (dependents.get(e.target) ?? 0) + 1));
-    return (analysis?.nodes ?? [])
-      .filter((n) => n.layer !== 'TEST' && n.node_type !== 'METHOD')
-      .sort((a, b) => (dependents.get(b.id) ?? 0) - (dependents.get(a.id) ?? 0))
-      .slice(0, 4);
-  }, [analysis]);
-
-  const simulate = useCallback(
-    async (componentId: string) => {
-      if (!project) return;
-      latestRequest.current = componentId;
-      setImpactError(null);
-      try {
-        const result = await engine.impact(project.slug, componentId);
-        // Ignore a slow answer for a component that is no longer selected
-        if (latestRequest.current === componentId) setImpactData(result);
-      } catch (e) {
-        if (latestRequest.current === componentId) {
-          setImpactData(null);
-          setImpactError((e as Error).message);
-        }
-      }
-    },
-    [project]
-  );
+function Impact({ analysis, slug }: { analysis: ProjectAnalysis; slug: string }) {
+  const router = useRouter();
+  const wanted = useSearchParams().get('component');
+  const { nodes, edges } = analysis;
+  const popular = useMemo(() => mostUsed(nodes, edges, 5), [nodes, edges]);
+  const node = nodes.find((n) => n.id === wanted) ?? popular[0] ?? nodes[0];
+  const [query, setQuery] = useState('');
+  const [result, setResult] = useState<ImpactResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [maxDepth] = useState(() => loadSettings().maxDepth);
+  const id = node?.id;
 
   useEffect(() => {
-    if (!analysis) return;
-    const requested = new URLSearchParams(window.location.search).get('component');
-    const initial = analysis.nodes.find((n) => n.id === requested) ?? suggestions[0] ?? analysis.nodes[0];
-    if (initial) simulate(initial.id);
-  }, [analysis, suggestions, simulate]);
+    if (!id) return;
+    let current = true;
+    setError(null);
+    engine
+      .impact(slug, id)
+      .then((r) => current && setResult(r))
+      .catch((e) => {
+        if (!current) return;
+        setResult(null);
+        setError(e.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [slug, id]);
 
-  const filteredNodes = nodes.filter(
-    (n) =>
-      n.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      n.file_path.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      n.layer.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  if (!node) return <p>No components were found in this project.</p>;
+
+  const select = (next: string) => {
+    setQuery('');
+    router.replace(impactLink(next), { scroll: false });
+  };
+  const q = query.trim().toLowerCase();
+  const matches = q ? nodes.filter((n) => nameOf(n).toLowerCase().includes(q) || n.file_path.toLowerCase().includes(q)).slice(0, 30) : [];
+  const fresh = result?.target_component.id === node.id ? result : null;
+  const all = fresh ? [...fresh.direct_dependents, ...fresh.indirect_dependents] : [];
+  const missing = wanted && !nodes.some((n) => n.id === wanted);
 
   return (
-    <div className="flex-1 pb-16">
-      <Header
-        title="Change Impact Analysis Simulator"
-        subtitle="Predict cascading blast radius, affected APIs, downstream UI, and broken tests before modifying code."
-        onReanalyze={reanalyze}
-        isAnalyzing={isAnalyzing}
-      />
-
-      {(!analysis || error) && <ProjectState error={error} onRetry={reanalyze} />}
-
-      <div className={`p-8 max-w-7xl mx-auto space-y-6 ${!analysis || error ? 'hidden' : ''}`}>
-        {/* Simple User Guidance Banner */}
-        <div className="p-4 rounded-xl bg-accent/5 border border-accent/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs shadow-sm">
-          <div className="flex items-center gap-2.5">
-            <span className="w-6 h-6 rounded-full bg-accent text-white font-bold text-xs flex items-center justify-center font-mono shrink-0">💡</span>
-            <p className="text-secondaryText leading-relaxed">
-              <strong className="text-primaryText font-semibold">How to use this Simulator:</strong> Click a component below (or search a class name) to immediately see its <span className="text-primaryText font-semibold">Blast Radius Risk</span>, affected REST APIs, UI buttons, and tests that could break.
-            </p>
-          </div>
-          <span className="text-[11px] font-mono text-mutedText whitespace-nowrap">Step 3 of 6 · Change Impact Intelligence</span>
-        </div>
-
-        {/* Top Target Selector & Quick Pick */}
-        <div className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="text-xs font-mono uppercase text-accent font-bold flex items-center gap-1.5">
-                <Zap className="w-4 h-4" />
-                <span>Target Component Selection</span>
-              </div>
-              <h2 className="text-lg font-bold text-primaryText">
-                What component do you want to modify?
-              </h2>
-            </div>
-
-            {/* Quick Demo Pickers */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-mono text-mutedText">Most depended on:</span>
-              {suggestions.map((targetNode) => {
-                const id = targetNode.id;
-                const isSelected = selectedNode?.id === id;
-                return (
-                  <button
-                    key={id}
-                    onClick={() => simulate(id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
-                      isSelected
-                        ? 'bg-accent text-white font-bold shadow-md shadow-accent/20'
-                        : 'bg-secondary text-secondaryText hover:text-primaryText border border-border'
-                    }`}
-                  >
-                    {targetNode.label}
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <div className="relative max-w-xl">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Find the component you want to change"
+            placeholder="Find the class, function or endpoint you want to change"
+            className="input !py-2.5"
+          />
+          {q && (
+            <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-lg border border-line bg-sheet p-1 shadow-xl">
+              {matches.map((n) => (
+                <li key={n.id}>
+                  <button onClick={() => select(n.id)} className="flex w-full items-baseline justify-between gap-3 rounded-md px-3 py-2 text-left hover:bg-sunken">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-ink">{nameOf(n)}</span>
+                      <span className="block truncate text-xs text-faint">{n.file_path}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-faint">{kindOf(n)}</span>
                   </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Search Dropdown Selector */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-mutedText absolute left-3.5 top-3" />
-            <input
-              type="text"
-              placeholder="Search by class name, file path, or layer ..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-secondary border border-border focus:border-accent text-xs text-primaryText placeholder-mutedText outline-none"
-            />
-          </div>
-
-          {searchTerm && (
-            <div className="max-h-48 overflow-y-auto rounded-xl bg-secondary border border-border divide-y divide-border/60">
-              {filteredNodes.map((n) => (
-                <button
-                  key={n.id}
-                  onClick={() => {
-                    simulate(n.id);
-                    setSearchTerm('');
-                  }}
-                  className="w-full text-left px-4 py-2.5 hover:bg-tertiary flex items-center justify-between text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-primaryText">{n.label}</span>
-                    <span className="text-[10px] font-mono text-mutedText">{n.file_path}</span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-tertiary text-accent">
-                    {n.layer}
-                  </span>
-                </button>
+                </li>
               ))}
+              {matches.length === 0 && <li className="px-3 py-4 text-sm text-faint">Nothing in this project matches.</li>}
+            </ul>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-faint">Most used:</span>
+          {popular.map((n) => (
+            <button
+              key={n.id}
+              onClick={() => select(n.id)}
+              aria-pressed={n.id === node.id}
+              className={`rounded-lg px-2.5 py-1 font-semibold ${n.id === node.id ? 'bg-crack text-white dark:text-night' : 'bg-sunken text-ink hover:bg-line'}`}
+            >
+              {nameOf(n)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {missing && <ErrorNote message="That component is not in this project, so here is the most used one instead." />}
+      <ErrorNote message={error} />
+
+      <section className="panel overflow-hidden">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="truncate text-lg font-bold">{nameOf(node)}</h2>
+            <Link href={codeLink(node.file_path, node.line_number)} className="block truncate text-sm text-faint hover:text-violet hover:underline">
+              {node.file_path}
+            </Link>
+          </div>
+          {fresh && (
+            <div className="sm:ml-auto sm:text-right">
+              <div className="font-bold text-ink">
+                {SEVERITY[fresh.risk_level].label} risk, {fresh.risk_score} of 100
+              </div>
+              <div className="text-sm">
+                {all.length === 0 ? 'Nothing else depends on it' : `${all.length} part${all.length === 1 ? '' : 's'} of the code can break`}
+              </div>
             </div>
           )}
         </div>
+        <div className="h-[380px]">
+          <ImpactMap nodes={nodes} edges={edges} selected={node.id} onSelect={select} maxDepth={maxDepth} />
+        </div>
+      </section>
 
-        {impactError && (
-          <div className="p-4 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs">{impactError}</div>
-        )}
-
-        {impactData && selectedNode && (
+      {!fresh && !error && <Loading>Following the dependencies…</Loading>}
+      {fresh && (
         <>
-        {/* Simulator Results Header */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Target Component Card */}
-          <div className="p-6 rounded-2xl bg-card border border-border space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono uppercase text-mutedText">Selected Target</span>
-              <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-accent/20 text-accent uppercase">
-                {selectedNode.layer}
-              </span>
-            </div>
-
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <ComponentList title="Endpoints" nodes={fresh.affected_apis} empty="No endpoint uses it." />
+            <ComponentList title="Screens" nodes={fresh.affected_frontend_components} empty="No screen uses it." />
+            <ComponentList title="Tests to run" nodes={fresh.affected_tests} empty="No test reaches it. Consider writing one first." />
+            <ComponentList title="Uses it directly" nodes={fresh.direct_dependents.filter((n) => n.layer !== 'TEST')} empty="Nothing calls it directly." />
+          </div>
+          <section className="panel grid gap-6 p-5 sm:p-6 md:grid-cols-2">
             <div>
-              <h3 className="text-xl font-mono font-extrabold text-primaryText">
-                {selectedNode.label}
-              </h3>
-              <p className="text-xs font-mono text-mutedText mt-1 truncate">
-                {selectedNode.file_path}
-              </p>
+              <h3 className="font-bold">Before you change it</h3>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
+                {fresh.refactoring_recommendations.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
             </div>
-
-            <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-secondaryText">
-              <span>AST Type:</span>
-              <span className="font-mono text-primaryText">{selectedNode.node_type}</span>
-            </div>
-          </div>
-
-          {/* Risk Meter Component */}
-          <div className="lg:col-span-2">
-            <RiskMeter score={impactData.risk_score} level={impactData.risk_level} />
-          </div>
-        </div>
-
-        {/* Concrete Deterministic Evidence List */}
-        <div className="p-6 rounded-2xl bg-card border border-border space-y-4 shadow-xl">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-warning" />
-              <h3 className="text-sm font-bold text-primaryText">Deterministic Risk Evidence</h3>
-            </div>
-            <span className="text-xs font-mono text-mutedText">Calculated via Graph Traversal</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {impactData.risk_evidence.map((ev, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 rounded-xl bg-secondary border border-border/80 text-xs text-secondaryText flex items-start gap-2.5"
-              >
-                <div className="w-1.5 h-1.5 rounded-full bg-accent mt-1.5 shrink-0" />
-                <span className="leading-relaxed">{ev}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Cascading Impact Ripple Flow Diagram */}
-        <div className="p-6 rounded-2xl bg-card border border-border space-y-6 shadow-xl">
-          <div className="flex items-center justify-between border-b border-border pb-4">
             <div>
-              <h3 className="text-sm font-bold text-primaryText">Cascading Impact Ripple Propagation</h3>
-              <p className="text-xs text-mutedText">Trace how modifications ripple through architectural tiers</p>
+              <h3 className="font-bold">Why this score</h3>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
+                {fresh.risk_evidence.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
             </div>
-            <span className="text-xs font-mono text-accent">Ripple Flow Path</span>
-          </div>
-
-          <div className="flex flex-wrap items-stretch gap-3 py-2">
-            {[
-              { title: 'Changed Component', items: [impactData.target_component], target: true },
-              { title: 'Direct Dependents', items: impactData.direct_dependents.filter((n) => n.layer !== 'TEST') },
-              { title: 'Indirect Dependents', items: impactData.indirect_dependents.filter((n) => n.layer !== 'TEST') },
-              { title: 'Tests To Re-Run', items: impactData.affected_tests },
-            ].map((step, i) => (
-              <React.Fragment key={step.title}>
-                {i > 0 && <ChevronRight className="w-5 h-5 text-accent shrink-0 self-center" />}
-                <div
-                  className={`p-4 rounded-xl border space-y-1 min-w-[180px] max-w-[260px] ${
-                    step.target ? 'bg-accent/10 border-accent/40' : 'bg-secondary border-border'
-                  }`}
-                >
-                  <div className="text-[10px] font-mono uppercase text-mutedText">
-                    {i + 1}. {step.title}
-                    {!step.target && ` (${step.items.length})`}
-                  </div>
-                  {step.items.length === 0 && <div className="text-xs text-mutedText">None detected</div>}
-                  {step.items.slice(0, 4).map((n) => (
-                    <div key={n.id} className="text-xs font-bold font-mono text-primaryText truncate" title={n.file_path}>
-                      {n.label}
-                    </div>
-                  ))}
-                  {step.items.length > 4 && (
-                    <div className="text-[10px] text-mutedText">and {step.items.length - 4} more</div>
-                  )}
-                </div>
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
-
-        {/* Categorized Impact Breakdown Tables */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Affected APIs & Endpoints */}
-          <div className="p-6 rounded-2xl bg-card border border-border space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <Network className="w-4 h-4 text-info" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-primaryText">
-                  Affected APIs ({impactData.affected_apis.length})
-                </h3>
-              </div>
-              <span className="text-[10px] font-mono text-mutedText">REST Surface</span>
-            </div>
-
-            <div className="space-y-2">
-              {impactData.affected_apis.length === 0 && <p className="text-xs text-mutedText">No API endpoints affected.</p>}
-              {impactData.affected_apis.map((api) => (
-                <div
-                  key={api.id}
-                  className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between text-xs"
-                >
-                  <div>
-                    <div className="font-mono font-bold text-info">{api.label}</div>
-                    <div className="text-[10px] text-mutedText">{api.file_path}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Potentially Affected Tests */}
-          <div className="p-6 rounded-2xl bg-card border border-border space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-success" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-primaryText">
-                  Mapped Test Suites ({impactData.affected_tests.length})
-                </h3>
-              </div>
-              <span className="text-[10px] font-mono text-mutedText">Validation Matrix</span>
-            </div>
-
-            <div className="space-y-2">
-              {impactData.affected_tests.length === 0 && <p className="text-xs text-mutedText">No test reaches this component.</p>}
-              {impactData.affected_tests.map((test) => (
-                <div
-                  key={test.id}
-                  className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between text-xs"
-                >
-                  <div>
-                    <div className="font-mono font-bold text-success">{test.label}</div>
-                    <div className="text-[10px] text-mutedText">{test.file_path}</div>
-                  </div>
-                  <span className="text-[10px] font-mono bg-success/10 text-success px-2 py-0.5 rounded">
-                    Re-run
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* AI Refactoring & Pre-Commit Recommendations */}
-        <div className="p-6 rounded-2xl bg-card border border-border space-y-4 shadow-xl">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-accent" />
-              <h3 className="text-sm font-bold text-primaryText">Grounded Pre-Change Checklist & Guidance</h3>
-            </div>
-            <span className="text-xs font-mono text-accent">AI Architecture Assistant</span>
-          </div>
-
-          <div className="space-y-3">
-            {impactData.refactoring_recommendations.map((rec, i) => (
-              <div
-                key={i}
-                className="p-4 rounded-xl bg-secondary border border-border flex items-start gap-3 text-xs text-primaryText"
-              >
-                <div className="w-5 h-5 rounded-full bg-accent/20 text-accent flex items-center justify-center font-mono font-bold text-[10px] shrink-0 mt-0.5">
-                  {i + 1}
-                </div>
-                <div className="leading-relaxed">{rec}</div>
-              </div>
-            ))}
-          </div>
-        </div>
+          </section>
         </>
-        )}
-      </div>
+      )}
     </div>
+  );
+}
+
+export default function ImpactPage() {
+  return (
+    <Page title="What breaks if I change this?" lead="Choose a component. Everything the cracks reach depends on it. Select any card to follow it from there.">
+      <WithAnalysis>{(analysis, project) => <Impact analysis={analysis} slug={project.slug} />}</WithAnalysis>
+      <HowItWorks>
+        <p>
+          PreBreak reads which part of your code uses which other part. Starting from the component you choose, it follows those links
+          backwards: first to the code that uses it directly, then to the code that uses that code, and so on.
+        </p>
+        <p>
+          The risk score goes up with the number of dependents and endpoints reached, and down when tests cover them. You can change how
+          many steps it follows in Settings.
+        </p>
+      </HowItWorks>
+    </Page>
   );
 }
