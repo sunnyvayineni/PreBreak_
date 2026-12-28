@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Logo } from '@/components/Logo';
 import { ReviewExample } from '@/components/ReviewExample';
 
-/** Sign-in pages: the form, and on wide screens an example of what FixBefore does. */
+/** Sign-in pages: the form, and on wide screens an example of what PreBreak does. */
 export const AuthLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
     <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-7 px-4 py-12">

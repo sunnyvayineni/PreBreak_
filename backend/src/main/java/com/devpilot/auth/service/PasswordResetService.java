@@ -61,8 +61,8 @@ public class PasswordResetService {
             return;
         }
         // Leaves out the account's name: whoever signed up chose it, and could use it to put their own text in the email
-        users.findByEmail(to).ifPresent(user -> email.send(to, "Set a new FixBefore password", """
-                Someone asked to set a new password for your FixBefore account.
+        users.findByEmail(to).ifPresent(user -> email.send(to, "Set a new PreBreak password", """
+                Someone asked to set a new password for your PreBreak account.
 
                 Open this link to choose one. It works once, for 30 minutes:
 
