@@ -15,13 +15,14 @@ Change one function and something far away stops working. PreBreak reads your co
 
 | You want to | Open |
 | :--- | :--- |
-| Know what depends on some code before you edit it | One component |
-| Know whether a pull request breaks something | Pull request or diff |
-| Know whether a new API version breaks its clients | New API version |
+| Know what depends on some code before you edit it | Function or class |
+| Know whether a pull request breaks something | Pull request |
+| Know whether a new API version breaks its clients | API version |
 | Know whether a SQL migration is safe to run | Database migration |
 | See how the code fits together | Map |
 | Find leaked keys, slow queries and untested code | Code and problems |
 | Ask in your own words | Ask a question |
+| Print or share the results | Report |
 
 Press Ctrl+K (Cmd+K on a Mac) anywhere to jump to a component, file or page.
 

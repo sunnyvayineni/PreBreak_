@@ -1,9 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Logo } from '@/components/Logo';
-import { SoundButton } from '@/components/Sound';
-import { ThemeButton } from '@/components/ThemeButton';
+import { SiteHeader } from '@/components/SiteHeader';
 
 export const metadata: Metadata = {
   title: 'About',
@@ -50,13 +48,14 @@ const STEPS = [
 ];
 
 const PAGES = [
-  { want: 'I want to change one function or class', name: 'One component', href: '/dashboard/impact' },
-  { want: 'I have a pull request or a diff', name: 'Pull request or diff', href: '/dashboard/review' },
-  { want: 'I am releasing a new version of an API', name: 'New API version', href: '/dashboard/api' },
+  { want: 'I want to change one function or class', name: 'Function or class', href: '/dashboard/impact' },
+  { want: 'I have a pull request or a diff', name: 'Pull request', href: '/dashboard/review' },
+  { want: 'I am releasing a new version of an API', name: 'API version', href: '/dashboard/api' },
   { want: 'I am about to run SQL that changes the database', name: 'Database migration', href: '/dashboard/database' },
   { want: 'I am new to this code and want to see how it fits together', name: 'Map', href: '/dashboard/map' },
   { want: 'I want to find leaked keys, slow queries and untested code', name: 'Code and problems', href: '/dashboard/code' },
   { want: 'I want to ask in my own words', name: 'Ask a question', href: '/dashboard/ask' },
+  { want: 'I want to print or share the results', name: 'Report', href: '/dashboard/report' },
 ];
 
 // A real path through the demo shop
@@ -102,18 +101,7 @@ const Section: React.FC<{ index: number; children: React.ReactNode }> = ({ index
 export default function AboutPage() {
   return (
     <div className="min-h-screen">
-      <header className="relative z-10 text-[#CFE2E8] mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
-        <Link href="/" className="text-white">
-          <Logo />
-        </Link>
-        <div className="on-night flex items-center gap-2">
-          <SoundButton />
-          <ThemeButton />
-          <Link href="/dashboard" className="btn-quiet max-sm:hidden">
-            Open the demo
-          </Link>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main>
         <div className="scene relative -mt-20 pt-20 text-[#CFE2E8]">

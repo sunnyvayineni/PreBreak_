@@ -14,38 +14,41 @@ import { DEMO, useProject } from '@/lib/project';
 
 const NavLinks: React.FC = () => {
   const pathname = usePathname();
-  const item = (href: string) =>
-    `flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] ${
-      pathname === href ? 'marker font-semibold' : 'text-[#CFE2E8] hover:bg-white/10 hover:text-white'
-    }`;
+  const look = (href: string) => `flex items-center gap-3 rounded-lg px-3 ${pathname === href ? 'marker' : 'text-white hover:bg-white/10'}`;
+  const small = (href: string) => (pathname === href ? '' : 'text-[#B3CBD4]');
   return (
-    <nav aria-label="Main" className="flex flex-1 flex-col gap-6 overflow-y-auto">
-      {NAV.map((group) => (
-        <div key={group.title ?? 'home'}>
-          {group.title && <div className="mb-1 px-3 text-sm text-[#A3C2CB]">{group.title}</div>}
-          <ul className="space-y-0.5">
-            {group.items.map(({ href, label, icon: Icon }) => (
-              <li key={href}>
-                <Link href={href} aria-current={pathname === href ? 'page' : undefined} className={item(href)}>
-                  <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      <div className="mt-auto space-y-0.5">
-        <Link href="/about" className={item('/about')}>
-          <BookOpen className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
-          About and how to use
+    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-2">
+        {NAV.map((group) => (
+          <div key={group.title}>
+            <h2 className="mb-1 px-3 text-sm font-semibold !tracking-normal !text-[#8EE6D4]">{group.title}</h2>
+            <ul className="space-y-0.5">
+              {group.items.map(({ href, label, hint, icon: Icon }) => (
+                <li key={href}>
+                  <Link href={href} aria-current={pathname === href ? 'page' : undefined} className={`${look(href)} py-1.5`}>
+                    <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden />
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-semibold leading-tight">{label}</span>
+                      <span className={`block truncate text-[13px] leading-snug ${small(href)}`}>{hint}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-1 border-t border-white/15 pt-2 text-[15px] font-semibold">
+        <Link href="/about#use" className={`${look('/about')} py-2`}>
+          <BookOpen className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden />
+          Help
         </Link>
         <Link
           href="/dashboard/settings"
           aria-current={pathname === '/dashboard/settings' ? 'page' : undefined}
-          className={item('/dashboard/settings')}
+          className={`${look('/dashboard/settings')} py-2`}
         >
-          <Settings className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
+          <Settings className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden />
           Settings
         </Link>
       </div>
@@ -90,7 +93,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <a href="#content" className="btn-main sr-only z-50 focus:not-sr-only focus:fixed focus:left-4 focus:top-3">
         Skip to content
       </a>
-      <aside aria-label="Sidebar" className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-7 scene p-3 lg:flex">
+      <aside aria-label="Sidebar" className="no-print sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-5 scene p-3 lg:flex">
         <Link href="/" className="px-3 pt-2 text-white">
           <Logo />
         </Link>
@@ -101,7 +104,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ref={drawer}
         aria-label="Menu"
         onClick={(e) => e.target === drawer.current && drawer.current.close()}
-        className="m-0 h-dvh max-h-none w-72 max-w-[85vw] scene p-0 text-white"
+        className="m-0 h-dvh max-h-none w-80 max-w-[88vw] scene p-0 text-white"
       >
         <div className="flex h-full flex-col gap-7 p-4">
           <div className="flex items-center justify-between px-2 pt-1">
@@ -120,9 +123,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="no-print sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-sheet px-4 py-2.5 sm:px-8">
-          <button onClick={() => drawer.current?.showModal()} aria-label="Open menu" className="btn-quiet !px-2.5 lg:hidden">
+          <button onClick={() => drawer.current?.showModal()} className="btn-quiet !px-2.5 lg:hidden">
             <Menu className="h-4 w-4" aria-hidden />
+            <span className="sr-only sm:not-sr-only">Menu</span>
           </button>
+          <span aria-hidden className="hidden text-sm text-faint md:inline">
+            Project
+          </span>
           <ProjectPicker />
           <button
             onClick={rescan}

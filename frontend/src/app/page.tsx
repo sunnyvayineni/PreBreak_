@@ -2,10 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import { Database, GitPullRequest, PlugZap, Zap } from 'lucide-react';
 import { HeroMap } from '@/components/HeroMap';
-import { Logo } from '@/components/Logo';
 import { ReviewExample } from '@/components/ReviewExample';
-import { SoundButton } from '@/components/Sound';
-import { ThemeButton } from '@/components/ThemeButton';
+import { SiteHeader } from '@/components/SiteHeader';
 
 const CHECKS = [
   {
@@ -41,24 +39,7 @@ const CHECKS = [
 export default function LandingPage() {
   return (
     <div className="min-h-screen">
-      <header className="relative z-10 text-[#CFE2E8] mx-auto flex max-w-6xl items-center gap-6 px-4 py-4 sm:px-8">
-        <Logo className="text-white" />
-        <nav aria-label="Main" className="ml-4 hidden gap-6 text-[15px] text-white sm:flex">
-          <Link href="/dashboard" className="hover:underline hover:underline-offset-4">
-            Demo
-          </Link>
-          <Link href="/about" className="hover:underline hover:underline-offset-4">
-            About
-          </Link>
-        </nav>
-        <div className="on-night ml-auto flex items-center gap-2">
-          <SoundButton />
-          <ThemeButton />
-          <Link href="/login" className="btn-quiet">
-            Sign in
-          </Link>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main>
         <section className="relative">
