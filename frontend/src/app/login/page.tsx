@@ -3,13 +3,15 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { DEMO_ID, setActiveProject } from '@/lib/useProject';
+import { backend, saveSession } from '@/lib/api';
 import { ArrowLeft, Lock, Mail, Smartphone, AlertCircle, Sparkles, CheckCircle2, UserCheck } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
   const [authMode, setAuthMode] = useState<'email' | 'mobile'>('email');
-  const [identifier, setIdentifier] = useState('lead.architect@devpilot.io');
-  const [password, setPassword] = useState('SecurePassword2026!');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<'google' | 'github' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -22,117 +24,39 @@ export default function LoginPage() {
     setSuccessMessage(null);
 
     try {
-      let res = await fetch('/api/backend/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier, password }),
-      });
-
-      if (!res.ok) {
-        // Fallback to direct backend port 8080 if running standalone
-        res = await fetch('http://localhost:8080/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifier, password }),
-        });
-      }
-
-      if (res.ok) {
-        const data = await res.json();
-        localStorage.setItem('devpilot_token', data.accessToken);
-        localStorage.setItem('devpilot_user', JSON.stringify({
-          id: data.userId,
-          name: data.fullName,
-          email: data.email,
-          phoneNumber: data.phoneNumber,
-          authProvider: data.authProvider || 'LOCAL',
-          plan: data.subscriptionPlan || 'FREE',
-          avatar: data.fullName ? data.fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() : 'DP',
-        }));
-        localStorage.setItem('devpilot_plan', data.subscriptionPlan || 'FREE');
-
-        setSuccessMessage('Authentication verified! Redirecting to workspace...');
-        setTimeout(() => {
-          router.push('/dashboard');
-        }, 600);
-      } else {
-        const err = await res.json().catch(() => ({}));
-        setErrorMessage(err.error || 'Invalid email/mobile or password credentials.');
-      }
-    } catch {
-      setErrorMessage('Unable to connect to authentication server. Please verify backend is running.');
+      saveSession(await backend.auth('login', { identifier: identifier.trim(), password }));
+      setSuccessMessage('Authentication verified! Redirecting to workspace...');
+      setTimeout(() => router.push('/dashboard'), 600);
+    } catch (e) {
+      setErrorMessage((e as Error).message);
     } finally {
       setLoading(false);
     }
   };
 
+  // Shared demo identities: the backend accepts these only when demo OAuth is enabled (local mode)
   const handleOAuthLogin = async (provider: 'google' | 'github') => {
     setOauthLoading(provider);
     setErrorMessage(null);
 
-    const email = provider === 'google' ? 'developer.google@devpilot.io' : 'octocat.dev@github.com';
-    const fullName = provider === 'google' ? 'Google Cloud Architect' : 'GitHub Open Source Engineer';
-
     try {
-      let res = await fetch(`/api/backend/auth/oauth/${provider}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider,
-          email,
-          fullName,
-          providerId: `${provider}-${Date.now()}`,
-          avatarUrl: '',
-        }),
-      });
-
-      if (!res.ok) {
-        res = await fetch(`http://localhost:8080/api/auth/oauth/${provider}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            provider,
-            email,
-            fullName,
-            providerId: `${provider}-${Date.now()}`,
-            avatarUrl: '',
-          }),
-        });
-      }
-
-      if (res.ok) {
-        const data = await res.json();
-        localStorage.setItem('devpilot_token', data.accessToken);
-        localStorage.setItem('devpilot_user', JSON.stringify({
-          id: data.userId,
-          name: data.fullName,
-          email: data.email,
-          phoneNumber: data.phoneNumber,
-          authProvider: provider.toUpperCase(),
-          plan: data.subscriptionPlan || 'FREE',
-          avatar: provider === 'google' ? 'G' : 'GH',
-        }));
-        localStorage.setItem('devpilot_plan', data.subscriptionPlan || 'FREE');
-        router.push('/dashboard');
-      } else {
-        throw new Error('OAuth authentication failed');
-      }
-    } catch {
-      // Fallback local session if offline
-      localStorage.setItem('devpilot_user', JSON.stringify({
-        name: fullName,
-        email,
-        authProvider: provider.toUpperCase(),
-        plan: 'FREE',
-        avatar: provider === 'google' ? 'G' : 'GH',
-      }));
+      saveSession(
+        await backend.auth(`oauth/${provider}`, {
+          email: provider === 'google' ? 'developer.google@devpilot.io' : 'octocat.dev@github.com',
+          fullName: provider === 'google' ? 'Google Cloud Architect' : 'GitHub Open Source Engineer',
+        })
+      );
       router.push('/dashboard');
+    } catch (e) {
+      setErrorMessage((e as Error).message);
     } finally {
       setOauthLoading(null);
     }
   };
 
   const handleDemoAccess = () => {
+    localStorage.removeItem('devpilot_token');
+    setActiveProject(DEMO_ID);
     localStorage.setItem('devpilot_user', JSON.stringify({
       id: 1,
       name: 'Lead Architect',
@@ -234,7 +158,7 @@ export default function LoginPage() {
             type="button"
             onClick={() => {
               setAuthMode('email');
-              if (identifier.startsWith('+')) setIdentifier('lead.architect@devpilot.io');
+              if (!identifier.includes('@')) setIdentifier('');
             }}
             className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
               authMode === 'email' ? 'bg-card text-primaryText shadow-sm' : 'text-mutedText hover:text-primaryText'
@@ -247,7 +171,7 @@ export default function LoginPage() {
             type="button"
             onClick={() => {
               setAuthMode('mobile');
-              if (identifier.includes('@')) setIdentifier('+919876543210');
+              if (identifier.includes('@')) setIdentifier('');
             }}
             className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
               authMode === 'mobile' ? 'bg-card text-primaryText shadow-sm' : 'text-mutedText hover:text-primaryText'

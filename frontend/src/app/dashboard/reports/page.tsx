@@ -1,25 +1,55 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
-import { SHOPSPHERE_PROJECT, SHOPSPHERE_HEALTH, SHOPSPHERE_FINDINGS } from '@/lib/api';
+import { ProjectState } from '@/components/ProjectState';
+import { engine, ImpactResult } from '@/lib/api';
+import { useProject } from '@/lib/useProject';
 import { FileText, Download, Printer, CheckCircle2, ShieldAlert, Zap, Layers } from 'lucide-react';
 
 export default function ReportsPage() {
-  const [project] = useState(SHOPSPHERE_PROJECT);
-  const [health] = useState(SHOPSPHERE_HEALTH);
-  const [findings] = useState(SHOPSPHERE_FINDINGS);
+  const { project, analysis, error, isAnalyzing, reanalyze } = useProject();
+  const [impact, setImpact] = useState<ImpactResult | null>(null);
+
+  useEffect(() => {
+    if (!project || !analysis) return;
+    const dependents = (id: string) => analysis.edges.filter((e) => e.target === id).length;
+    const top = analysis.nodes
+      .filter((n) => n.layer !== 'TEST' && n.node_type !== 'METHOD')
+      .reduce<{ id: string; count: number } | null>((best, n) => {
+        const count = dependents(n.id);
+        return !best || count > best.count ? { id: n.id, count } : best;
+      }, null);
+    if (top) engine.impact(project.slug, top.id).then(setImpact).catch(() => setImpact(null));
+  }, [project, analysis]);
 
   const handlePrint = () => {
     window.print();
   };
 
+  const header = (
+    <Header
+      title="Executive Engineering Report"
+      subtitle="Comprehensive Architectural Audit, Change Impact Assessment & Health Summary"
+      onReanalyze={reanalyze}
+      isAnalyzing={isAnalyzing}
+    />
+  );
+
+  if (!project || !analysis || error) {
+    return (
+      <div className="flex-1 pb-16">
+        {header}
+        <ProjectState error={error} onRetry={reanalyze} />
+      </div>
+    );
+  }
+
+  const { health, findings } = analysis;
+
   return (
     <div className="flex-1 pb-16">
-      <Header
-        title="Executive Engineering Report"
-        subtitle="Comprehensive Architectural Audit, Change Impact Assessment & Health Summary"
-      />
+      {header}
 
       <div className="p-8 max-w-5xl mx-auto space-y-6">
         {/* Export Toolbar */}
@@ -27,8 +57,8 @@ export default function ReportsPage() {
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-accent" />
             <div>
-              <div className="text-xs font-bold text-primaryText">ShopSphere Engineering Audit Report</div>
-              <div className="text-[10px] text-mutedText font-mono">Generated: 2026-09-28 · Version 1.0</div>
+              <div className="text-xs font-bold text-primaryText">{project.name} Engineering Audit Report</div>
+              <div className="text-[10px] text-mutedText font-mono">Generated: {new Date(analysis.timestamp).toLocaleString()}</div>
             </div>
           </div>
 
@@ -123,17 +153,23 @@ export default function ReportsPage() {
           {/* Section 4: Change Impact Assessment */}
           <div className="space-y-3">
             <h2 className="text-sm font-bold text-primaryText uppercase tracking-wider font-mono">
-              4. Change Impact Assessment (OrderService.java)
+              4. Change Impact Assessment
             </h2>
-            <div className="p-4 bg-secondary rounded-xl border border-border space-y-2">
-              <div className="font-bold text-primaryText">Blast Radius Score: 50/100 (HIGH RISK)</div>
-              <ul className="list-disc list-inside space-y-1 text-secondaryText">
-                <li>3 direct callers: OrderServiceTest, OrderController, and Payment flow</li>
-                <li>Impacted API route: <code>POST /api/v1/orders/checkout</code></li>
-                <li>Safeguarded by 2 unit test suites</li>
-                <li>Recommendation: Decouple PaymentService synchronous call via domain events</li>
-              </ul>
-            </div>
+            {impact ? (
+              <div className="p-4 bg-secondary rounded-xl border border-border space-y-2">
+                <div className="font-bold text-primaryText">
+                  {impact.target_component.label}: {impact.risk_score}/100 ({impact.risk_level} RISK)
+                </div>
+                <p>The component most of this codebase depends on.</p>
+                <ul className="list-disc list-inside space-y-1 text-secondaryText">
+                  {[...impact.risk_evidence, ...impact.refactoring_recommendations].map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p>No impact assessment available.</p>
+            )}
           </div>
         </div>
       </div>

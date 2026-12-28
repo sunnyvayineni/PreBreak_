@@ -18,7 +18,8 @@ class ImpactEngine:
         cls,
         g: nx.DiGraph,
         all_nodes: Dict[str, GraphNode],
-        target_component_id: str
+        target_component_id: str,
+        max_depth: int = 5
     ) -> ImpactAnalysisResult:
         # Find matched node - Exact match first
         target_node = all_nodes.get(target_component_id)
@@ -55,14 +56,14 @@ class ImpactEngine:
             raise ValueError(f"Component '{target_component_id}' not found in codebase graph.")
 
         # 1. Compute direct and indirect dependents
-        direct_ids, indirect_ids, chains = GraphTraversal.get_dependents(g, target_component_id, max_depth=5)
+        direct_ids, indirect_ids, chains = GraphTraversal.get_dependents(g, target_component_id, max_depth=max_depth)
 
         direct_nodes = [all_nodes[nid] for nid in direct_ids if nid in all_nodes]
         indirect_nodes = [all_nodes[nid] for nid in indirect_ids if nid in all_nodes]
         all_affected_nodes = [target_node] + direct_nodes + indirect_nodes
 
         # 2. Extract categorized impacts
-        affected_apis = [n for n in all_affected_nodes if n.layer == LayerType.API or n.node_type == NodeType.API_ENDPOINT]
+        affected_apis = [n for n in all_affected_nodes if n.node_type == NodeType.API_ENDPOINT]
         affected_db = [n for n in all_affected_nodes if n.layer in [LayerType.MODEL, LayerType.DATABASE] or n.node_type == NodeType.DB_ENTITY]
         affected_frontend = [n for n in all_affected_nodes if n.layer == LayerType.FRONTEND or n.node_type == NodeType.FRONTEND_COMPONENT]
         affected_tests = [n for n in all_affected_nodes if n.layer == LayerType.TEST or n.node_type == NodeType.TEST_CASE]
@@ -71,7 +72,7 @@ class ImpactEngine:
         affected_files = sorted(list(set(n.file_path for n in all_affected_nodes)))
 
         # 4. Compute Max Depth reached in chains
-        max_depth = max([len(c) for c in chains], default=1)
+        reached_depth = max([len(c) for c in chains], default=1)
 
         # 5. Calculate Deterministic Risk Score & Evidence
         risk_level, risk_score, risk_evidence = RiskEngine.calculate_risk(
@@ -80,7 +81,7 @@ class ImpactEngine:
             indirect_dependents=indirect_nodes,
             affected_apis=affected_apis,
             affected_tests=affected_tests,
-            max_depth=max_depth
+            max_depth=reached_depth
         )
 
         # 6. Generate Actionable Refactoring & Testing Recommendations

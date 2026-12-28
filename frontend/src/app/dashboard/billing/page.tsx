@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
+import { backend, saveSession } from '@/lib/api';
 import {
   Check,
   CreditCard,
@@ -116,76 +117,43 @@ export default function BillingPage() {
   const [showCheckout, setShowCheckout] = useState(false);
 
   const [transactionId, setTransactionId] = useState('');
-  const [activePlanName, setActivePlanName] = useState('5 Months Pro Pass (₹199)');
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [plan, setPlan] = useState('FREE');
+
+  useEffect(() => setPlan(localStorage.getItem('devpilot_plan') || 'FREE'), []);
 
   const handleStartCheckout = (plan: Plan) => {
     setSelectedPlan(plan);
     setShowCheckout(true);
     setIsSuccess(false);
+    setCheckoutError(null);
   };
 
+  // Test checkout: no payment gateway is connected, so this only switches the account's plan
   const handleCompletePayment = async () => {
+    setCheckoutError(null);
+    if (!localStorage.getItem('devpilot_token')) {
+      setCheckoutError('Please sign in with your own account to change its plan.');
+      return;
+    }
     setIsProcessing(true);
-    const txId = `UPI-${Date.now().toString().slice(-8)}`;
-    setTransactionId(txId);
-
+    const txId = `TEST-${Date.now().toString().slice(-8)}`;
     try {
-      let userEmail = 'lead.architect@devpilot.io';
-      const userStr = localStorage.getItem('devpilot_user');
-      if (userStr) {
-        try {
-          const parsed = JSON.parse(userStr);
-          if (parsed.email) userEmail = parsed.email;
-        } catch {}
-      }
-
-      const planCode = selectedPlan.months >= 8 ? 'ENTERPRISE' : 'PRO';
-
-      let res = await fetch('/api/backend/auth/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: userEmail,
-          planName: planCode,
-          months: selectedPlan.months,
-          amount: selectedPlan.priceINR,
-          paymentMethod: paymentMethod.toUpperCase(),
-          transactionId: txId,
-        }),
+      const { user } = await backend.subscribe({
+        planName: selectedPlan.months >= 8 ? 'ENTERPRISE' : 'PRO',
+        months: selectedPlan.months,
+        amount: selectedPlan.priceINR,
+        paymentMethod: paymentMethod.toUpperCase(),
+        transactionId: txId,
       });
-
-      if (!res.ok) {
-        res = await fetch('http://localhost:8080/api/auth/subscribe', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: userEmail,
-            planName: planCode,
-            months: selectedPlan.months,
-            amount: selectedPlan.priceINR,
-            paymentMethod: paymentMethod.toUpperCase(),
-            transactionId: txId,
-          }),
-        });
-      }
-
-      // Update local storage plan
-      localStorage.setItem('devpilot_plan', planCode);
-      if (userStr) {
-        try {
-          const parsed = JSON.parse(userStr);
-          parsed.plan = planCode;
-          localStorage.setItem('devpilot_user', JSON.stringify(parsed));
-        } catch {}
-      }
-
-      setActivePlanName(`${selectedPlan.duration} (₹${selectedPlan.priceINR})`);
-    } catch {
-      // Graceful offline fallback
-      localStorage.setItem('devpilot_plan', 'PRO');
+      saveSession(user);
+      setPlan(user.subscriptionPlan || 'FREE');
+      setTransactionId(txId);
+      setIsSuccess(true);
+    } catch (e) {
+      setCheckoutError((e as Error).message);
     } finally {
       setIsProcessing(false);
-      setIsSuccess(true);
     }
   };
 
@@ -202,13 +170,12 @@ export default function BillingPage() {
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full bg-success/10 text-success border border-success/30 font-mono text-[10px] font-bold">
-                ACTIVE ACCOUNT: PRO
+                ACTIVE ACCOUNT: {plan}
               </span>
-              <span className="text-xs text-mutedText font-mono">Workspace: ShopSphere</span>
             </div>
-            <h2 className="text-xl font-bold text-primaryText">Current Plan: 5 Months Pro Pass (₹199)</h2>
+            <h2 className="text-xl font-bold text-primaryText">Current Plan: {plan}</h2>
             <p className="text-xs text-secondaryText">
-              Your subscription is active and gives you full access to AST Change Impact, AI Co-Pilot, and PR Inspector.
+              Choose a plan below to change your subscription.
             </p>
           </div>
 
@@ -315,6 +282,12 @@ export default function BillingPage() {
 
               {!isSuccess ? (
                 <div className="p-6 space-y-6">
+                  <div className="p-3 rounded-xl bg-warning/10 border border-warning/30 text-warning text-xs">
+                    Test checkout: no payment is taken. Do not enter real card or UPI details.
+                  </div>
+                  {checkoutError && (
+                    <div className="p-3 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs">{checkoutError}</div>
+                  )}
                   {/* Payment Methods Tabs */}
                   <div className="grid grid-cols-4 gap-2">
                     {[
@@ -427,18 +400,18 @@ export default function BillingPage() {
                       {isProcessing ? (
                         <>
                           <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          <span>Verifying UPI Transaction with Bank...</span>
+                          <span>Activating plan...</span>
                         </>
                       ) : (
                         <>
                           <Lock className="w-3.5 h-3.5" />
-                          <span>Pay ₹{selectedPlan.priceINR} & Activate Instantly</span>
+                          <span>Activate {selectedPlan.duration} (test)</span>
                         </>
                       )}
                     </button>
                     <div className="flex items-center justify-center gap-1.5 text-[10px] text-mutedText">
                       <ShieldCheck className="w-3 h-3 text-success" />
-                      <span>256-Bit Bank Grade Encryption · Instant Webhook Activation</span>
+                      <span>No payment gateway is connected yet</span>
                     </div>
                   </div>
                 </div>
@@ -449,16 +422,16 @@ export default function BillingPage() {
                     <CheckCircle2 className="w-10 h-10 text-success" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-primaryText">Payment Successful! (₹{selectedPlan.priceINR})</h3>
+                    <h3 className="text-lg font-bold text-primaryText">Plan activated (test checkout)</h3>
                     <p className="text-xs text-secondaryText mt-1">
-                      Your {selectedPlan.duration} has been activated for workspace <strong className="text-primaryText">ShopSphere</strong>.
+                      Your {selectedPlan.duration} is active on this account.
                     </p>
                   </div>
 
                   <div className="p-4 rounded-xl bg-secondary border border-border text-left space-y-1.5 text-xs font-mono">
                     <div className="flex justify-between">
                       <span className="text-mutedText">Transaction ID:</span>
-                      <span className="text-primaryText font-bold">{transactionId || 'UPI-98421034'}</span>
+                      <span className="text-primaryText font-bold">{transactionId}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-mutedText">Plan:</span>
@@ -466,7 +439,7 @@ export default function BillingPage() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-mutedText">Amount Paid:</span>
-                      <span className="text-success font-bold">₹{selectedPlan.priceINR}.00</span>
+                      <span className="text-success font-bold">₹0 (test)</span>
                     </div>
                   </div>
 

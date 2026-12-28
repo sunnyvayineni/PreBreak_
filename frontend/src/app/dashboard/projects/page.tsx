@@ -1,8 +1,18 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { Header } from '@/components/Header';
+import { ErrorNote } from '@/components/NodeList';
+import { engine, ProjectAnalysis } from '@/lib/api';
+import {
+  activeProject,
+  DEMO_PROJECT,
+  SavedProject,
+  savedProjects,
+  setActiveProject,
+  storeProjects,
+} from '@/lib/useProject';
 import {
   FolderGit2,
   Plus,
@@ -18,64 +28,13 @@ import {
   X
 } from 'lucide-react';
 
-interface ProjectItem {
-  id: number;
-  slug?: string;
-  name: string;
-  description: string;
-  stack: string;
-  files: number;
-  components: number;
-  dependencies: number;
-  health: number;
-  status: string;
-  lastAnalyzed: string;
+interface ProjectItem extends SavedProject {
+  analysis?: ProjectAnalysis;
+  error?: string;
 }
 
-const INITIAL_PROJECTS: ProjectItem[] = [
-  {
-    id: 1,
-    slug: 'shopsphere-demo',
-    name: 'ShopSphere E-Commerce',
-    description: 'Multi-tier Spring Boot & React distributed e-commerce application.',
-    stack: 'Java 17 · Spring Boot · React · PostgreSQL',
-    files: 28,
-    components: 42,
-    dependencies: 68,
-    health: 78,
-    status: 'COMPLETED',
-    lastAnalyzed: '2 hours ago',
-  },
-  {
-    id: 2,
-    slug: 'cloudpayments-service',
-    name: 'CloudPayments Service',
-    description: 'Payment gateway integration microservice with webhook processing.',
-    stack: 'Node.js · TypeScript · Express · Redis',
-    files: 18,
-    components: 26,
-    dependencies: 39,
-    health: 84,
-    status: 'COMPLETED',
-    lastAnalyzed: 'Yesterday',
-  },
-  {
-    id: 3,
-    slug: 'authgateway-microservice',
-    name: 'AuthGateway Microservice',
-    description: 'OAuth2 and JWT token validation service.',
-    stack: 'Python · FastAPI · PostgreSQL',
-    files: 14,
-    components: 20,
-    dependencies: 31,
-    health: 91,
-    status: 'COMPLETED',
-    lastAnalyzed: '3 days ago',
-  },
-];
-
 export default function ProjectsManagementPage() {
-  const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [description, setDescription] = useState('');
@@ -84,9 +43,37 @@ export default function ProjectsManagementPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [signedIn, setSignedIn] = useState(true);
+  const [listError, setListError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const show = (list: SavedProject[]) => {
+      storeProjects(list);
+      setProjects([...list, DEMO_PROJECT]);
+      [...list, DEMO_PROJECT].forEach(async ({ slug }) => {
+      let result: Partial<ProjectItem>;
+      try {
+        result = { analysis: await engine.project(slug) };
+      } catch (e) {
+        result = { error: (e as Error).message };
+      }
+      setProjects((current) => current.map((p) => (p.slug === slug ? { ...p, ...result } : p)));
+      });
+    };
+    const isSignedIn = Boolean(localStorage.getItem('devpilot_token'));
+    setSignedIn(isSignedIn);
+    if (!isSignedIn) {
+      show([]);
+      return;
+    }
+    engine.projects().then(show).catch((e) => {
+      setListError((e as Error).message);
+      show([]);
+    });
+  }, []);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -126,85 +113,29 @@ export default function ProjectsManagementPage() {
       return;
     }
 
+    if (!selectedFile && !repoUrl.trim()) {
+      setErrorMessage('Choose a ZIP or tar archive, or enter a public GitHub repository URL.');
+      return;
+    }
+
     setIsUploading(true);
     setErrorMessage(null);
-    const projectSlug = projectName.toLowerCase().replace(/[^a-z0-9]/g, '-');
 
     try {
-      let analysisData: any = null;
+      const name = projectName.trim();
+      const about = description.trim() || (selectedFile ? `Uploaded archive: ${selectedFile.name}` : repoUrl.trim());
+      const analysis = selectedFile
+        ? await engine.upload(selectedFile, name, about)
+        : await engine.importGithub(repoUrl.trim(), name, about);
 
-      // 1. If user picked a real file from their laptop, upload it
-      if (selectedFile) {
-        const formData = new FormData();
-        formData.append('file', selectedFile);
-        formData.append('project_name', projectName);
-
-        // Try direct or proxied analysis service upload
-        let res = await fetch('/api/analysis/upload-and-analyze', {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!res.ok) {
-          // Fallback to direct port 8000 if frontend proxy is bypassed
-          res = await fetch('http://localhost:8000/upload-and-analyze', {
-            method: 'POST',
-            body: formData,
-          });
-        }
-
-        if (res.ok) {
-          analysisData = await res.json();
-        } else {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody.detail || 'Codebase archive parsing failed.');
-        }
-      } else {
-        // 2. Otherwise analyze path / demo workspace
-        const targetPath = repoUrl.trim() || '/Users/sunnynaidu/DevPilot/demo-project';
-        let res = await fetch('/api/analysis/analyze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            project_id: projectSlug,
-            project_path: targetPath,
-            project_name: projectName,
-          }),
-        });
-
-        if (!res.ok) {
-          res = await fetch('http://localhost:8000/analyze', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              project_id: projectSlug,
-              project_path: targetPath,
-              project_name: projectName,
-            }),
-          });
-        }
-
-        if (res.ok) {
-          analysisData = await res.json();
-        }
-      }
-
-      const newProj: ProjectItem = {
-        id: Date.now(),
-        slug: analysisData?.project_id || projectSlug,
-        name: projectName,
-        description: description || (selectedFile ? `Uploaded archive: ${selectedFile.name}` : `Workspace ${projectName}`),
-        stack: analysisData?.detected_technologies?.join(' · ') || analysisData?.primary_language || 'Java / TypeScript',
-        files: analysisData?.total_files || (selectedFile ? 16 : 24),
-        components: analysisData?.total_components || analysisData?.nodes?.length || 24,
-        dependencies: analysisData?.total_dependencies || analysisData?.edges?.length || 39,
-        health: analysisData?.health?.overall_score || 92,
-        status: 'COMPLETED',
-        lastAnalyzed: 'Just now',
+      const saved: SavedProject = {
+        slug: analysis.project_id,
+        name,
+        description: about,
       };
-
-      setProjects([newProj, ...projects]);
-      localStorage.setItem('active_project_id', newProj.slug || projectSlug);
+      storeProjects([saved, ...savedProjects().filter((p) => p.slug !== saved.slug)]);
+      setProjects((list) => [{ ...saved, analysis }, ...list.filter((p) => p.slug !== saved.slug)]);
+      setActiveProject(saved.slug);
       setUploadSuccess(true);
 
       setTimeout(() => {
@@ -215,16 +146,24 @@ export default function ProjectsManagementPage() {
         setRepoUrl('');
         setSelectedFile(null);
       }, 1200);
-
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Error processing codebase archive. Please ensure it is a valid zip file.');
+    } catch (err) {
+      setErrorMessage((err as Error).message);
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleDelete = (id: number) => {
-    setProjects(projects.filter((p) => p.id !== id));
+  const handleDelete = async (slug: string) => {
+    if (!window.confirm('Delete this project from PreBreak? Your own copy of the code is not affected.')) return;
+    try {
+      await engine.remove(slug);
+    } catch (e) {
+      setListError((e as Error).message);
+      return;
+    }
+    storeProjects(savedProjects().filter((p) => p.slug !== slug));
+    setProjects((list) => list.filter((p) => p.slug !== slug));
+    if (activeProject().slug === slug) setActiveProject(DEMO_PROJECT.slug);
   };
 
   return (
@@ -247,7 +186,11 @@ export default function ProjectsManagementPage() {
             </p>
           </div>
 
-          <button
+          {!signedIn ? (
+            <Link href="/login" className="px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white font-semibold text-xs">
+              Sign in to import your projects
+            </Link>
+          ) : <button
             onClick={() => {
               setShowModal(true);
               setErrorMessage(null);
@@ -256,30 +199,32 @@ export default function ProjectsManagementPage() {
             className="px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white font-semibold text-xs transition-colors flex items-center gap-2 shadow-md shadow-accent/20"
           >
             <Plus className="w-4 h-4" />
-            <span>Import Project from Laptop (.ZIP)</span>
-          </button>
+            <span>Import Project</span>
+          </button>}
         </div>
+
+        <ErrorNote message={listError} />
 
         {/* Projects Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {projects.map((p) => (
             <div
-              key={p.id}
+              key={p.slug}
               className="p-6 rounded-2xl bg-card border border-border hover:border-accent/40 flex flex-col justify-between space-y-5 shadow-lg transition-all"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-tertiary text-accent font-bold">
-                    {p.status}
+                    {p.error ? 'UNAVAILABLE' : p.analysis ? 'COMPLETED' : 'LOADING'}
                   </span>
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleDelete(p.id)}
+                    {p.slug !== DEMO_PROJECT.slug && <button
+                      onClick={() => handleDelete(p.slug)}
                       className="text-mutedText hover:text-danger transition-colors p-1"
-                      title="Delete Project"
+                      title="Delete project" aria-label="Delete project"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </button>}
                   </div>
                 </div>
 
@@ -290,7 +235,7 @@ export default function ProjectsManagementPage() {
                   </p>
                 </div>
 
-                <div className="text-[11px] font-mono text-mutedText">{p.stack}</div>
+                <div className="text-[11px] font-mono text-mutedText">{p.error ?? p.analysis?.detected_technologies.join(' · ')}</div>
               </div>
 
               {/* Stats & Health */}
@@ -298,25 +243,21 @@ export default function ProjectsManagementPage() {
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="p-2 bg-secondary rounded-lg border border-border">
                     <div className="text-[10px] font-mono text-mutedText uppercase">Files</div>
-                    <div className="text-xs font-mono font-bold text-primaryText">{p.files}</div>
+                    <div className="text-xs font-mono font-bold text-primaryText">{p.analysis?.total_files ?? '–'}</div>
                   </div>
                   <div className="p-2 bg-secondary rounded-lg border border-border">
                     <div className="text-[10px] font-mono text-mutedText uppercase">Symbols</div>
-                    <div className="text-xs font-mono font-bold text-primaryText">{p.components}</div>
+                    <div className="text-xs font-mono font-bold text-primaryText">{p.analysis?.total_components ?? '–'}</div>
                   </div>
                   <div className="p-2 bg-secondary rounded-lg border border-border">
                     <div className="text-[10px] font-mono text-mutedText uppercase">Health</div>
-                    <div className="text-xs font-mono font-bold text-success">{p.health}/100</div>
+                    <div className="text-xs font-mono font-bold text-success">{p.analysis ? `${p.analysis.health.overall_score}/100` : '–'}</div>
                   </div>
                 </div>
 
                 <Link
                   href="/dashboard"
-                  onClick={() => {
-                    if (p.slug) {
-                      localStorage.setItem('active_project_id', p.slug);
-                    }
-                  }}
+                  onClick={() => setActiveProject(p.slug)}
                   className="w-full py-2 rounded-lg bg-secondary hover:bg-tertiary border border-border text-xs font-semibold text-primaryText flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <span>Open Workspace</span>
@@ -364,7 +305,7 @@ export default function ProjectsManagementPage() {
                     type="file"
                     ref={fileInputRef}
                     onChange={handleFileSelect}
-                    accept=".zip,.tar.gz,.tar"
+                    accept=".zip,.tar.gz,.tgz,.tar"
                     className="hidden"
                   />
 
@@ -440,7 +381,7 @@ export default function ProjectsManagementPage() {
                   </div>
 
                   <div>
-                    <label className="block font-mono uppercase text-mutedText mb-1">GitHub Repository URL (Optional)</label>
+                    <label className="block font-mono uppercase text-mutedText mb-1">Or a GitHub Repository URL</label>
                     <div className="relative">
                       <Github className="w-4 h-4 text-mutedText absolute left-3 top-2.5" />
                       <input

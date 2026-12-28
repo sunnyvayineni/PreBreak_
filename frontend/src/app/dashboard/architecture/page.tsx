@@ -3,11 +3,10 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Header } from '@/components/Header';
+import { ProjectState } from '@/components/ProjectState';
+import { useProject } from '@/lib/useProject';
 import {
-  SHOPSPHERE_NODES,
-  SHOPSPHERE_EDGES,
   GraphNode,
-  GraphEdge,
 } from '@/lib/api';
 import {
   Network,
@@ -23,7 +22,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 
-const LAYER_ORDER = ['FRONTEND', 'API', 'SERVICE', 'REPOSITORY', 'MODEL', 'TEST'];
+const LAYER_ORDER = ['FRONTEND', 'API', 'SERVICE', 'REPOSITORY', 'MODEL', 'TEST', 'CONFIG', 'UTIL', 'UNKNOWN'];
 
 const LAYER_COLORS: Record<string, { bg: string; text: string; border: string; label: string }> = {
   FRONTEND: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/30', label: 'Frontend Layer' },
@@ -32,37 +31,20 @@ const LAYER_COLORS: Record<string, { bg: string; text: string; border: string; l
   REPOSITORY: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/30', label: 'Persistence Repository' },
   MODEL: { bg: 'bg-purple-500/10', text: 'text-purple-400', border: 'border-purple-500/30', label: 'Database Entity' },
   TEST: { bg: 'bg-rose-500/10', text: 'text-rose-400', border: 'border-rose-500/30', label: 'Test Suite' },
+  CONFIG: { bg: 'bg-slate-500/10', text: 'text-slate-400', border: 'border-slate-500/30', label: 'Configuration' },
+  UTIL: { bg: 'bg-slate-500/10', text: 'text-slate-400', border: 'border-slate-500/30', label: 'Utilities' },
+  UNKNOWN: { bg: 'bg-slate-500/10', text: 'text-slate-400', border: 'border-slate-500/30', label: 'Other' },
 };
 
 export default function ArchitectureMapPage() {
-  const [nodes, setNodes] = useState<GraphNode[]>(SHOPSPHERE_NODES);
-  const [edges, setEdges] = useState<GraphEdge[]>(SHOPSPHERE_EDGES);
+  const { analysis, error, isAnalyzing, reanalyze } = useProject();
+  const nodes = analysis?.nodes ?? [];
+  const edges = analysis?.edges ?? [];
+  const labels = new Map(nodes.map((n) => [n.id, n.label]));
   const [selectedLayer, setSelectedLayer] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [inspectedNode, setInspectedNode] = useState<GraphNode | null>(SHOPSPHERE_NODES[5]);
-  const [isLoadingLive, setIsLoadingLive] = useState(false);
-
-  React.useEffect(() => {
-    const fetchLiveGraph = async () => {
-      try {
-        setIsLoadingLive(true);
-        const res = await fetch('http://localhost:8000/project/shopsphere-demo');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.nodes && data.nodes.length > 0) {
-            setNodes(data.nodes);
-            setEdges(data.edges || []);
-            setInspectedNode(data.nodes.find((n: GraphNode) => n.id.includes('OrderService')) || data.nodes[0]);
-          }
-        }
-      } catch {
-        // Fallback to static demo nodes if offline
-      } finally {
-        setIsLoadingLive(false);
-      }
-    };
-    fetchLiveGraph();
-  }, []);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const inspectedNode: GraphNode | null = nodes.find((n) => n.id === inspectedId) ?? nodes[0] ?? null;
 
   const filteredNodes = nodes.filter((n) => {
     const matchesLayer = selectedLayer === 'ALL' || n.layer === selectedLayer;
@@ -85,9 +67,13 @@ export default function ArchitectureMapPage() {
       <Header
         title="Interactive Architecture Map"
         subtitle="Multi-Tier AST Dependency Topology & Cross-Layer Linkages"
+        onReanalyze={reanalyze}
+        isAnalyzing={isAnalyzing}
       />
 
-      <div className="p-8 max-w-7xl mx-auto space-y-6 w-full flex-1 flex flex-col">
+      {(!analysis || error) && <ProjectState error={error} onRetry={reanalyze} />}
+
+      <div className={`p-8 max-w-7xl mx-auto space-y-6 w-full flex-1 flex-col ${!analysis || error ? 'hidden' : 'flex'}`}>
         {/* Controls Toolbar */}
         <div className="p-4 rounded-2xl bg-card border border-border flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Layer Filter Pills */}
@@ -102,7 +88,7 @@ export default function ArchitectureMapPage() {
             >
               ALL LAYERS ({nodes.length})
             </button>
-            {LAYER_ORDER.map((layer) => {
+            {LAYER_ORDER.filter((l) => nodes.some((n) => n.layer === l)).map((layer) => {
               const count = nodes.filter((n) => n.layer === layer).length;
               const isSelected = selectedLayer === layer;
               const style = LAYER_COLORS[layer];
@@ -170,7 +156,7 @@ export default function ArchitectureMapPage() {
                         return (
                           <div
                             key={n.id}
-                            onClick={() => setInspectedNode(n)}
+                            onClick={() => setInspectedId(n.id)}
                             className={`p-3.5 rounded-xl cursor-pointer transition-all ${
                               isSelected
                                 ? 'bg-accent/20 border-2 border-accent shadow-lg shadow-accent/20'
@@ -225,7 +211,7 @@ export default function ArchitectureMapPage() {
 
                 {/* Direct Action to Simulate Change Impact */}
                 <Link
-                  href="/dashboard/impact"
+                  href={`/dashboard/impact?component=${encodeURIComponent(inspectedNode.id)}`}
                   className="w-full py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white font-semibold text-xs transition-colors flex items-center justify-center gap-2 shadow-md shadow-accent/20"
                 >
                   <Zap className="w-3.5 h-3.5" />
@@ -244,7 +230,7 @@ export default function ArchitectureMapPage() {
                     <div className="space-y-1.5 max-h-32 overflow-y-auto">
                       {incoming.map((e, idx) => (
                         <div key={idx} className="p-2 rounded bg-secondary border border-border font-mono text-[11px] text-secondaryText truncate flex items-center justify-between">
-                          <span>{e.source}</span>
+                          <span className="truncate" title={e.source}>{labels.get(e.source) ?? e.source}</span>
                           <span className="text-[9px] text-accent uppercase">{e.edge_type}</span>
                         </div>
                       ))}
@@ -264,7 +250,7 @@ export default function ArchitectureMapPage() {
                     <div className="space-y-1.5 max-h-32 overflow-y-auto">
                       {outgoing.map((e, idx) => (
                         <div key={idx} className="p-2 rounded bg-secondary border border-border font-mono text-[11px] text-secondaryText truncate flex items-center justify-between">
-                          <span>{e.target}</span>
+                          <span className="truncate" title={e.target}>{labels.get(e.target) ?? e.target}</span>
                           <span className="text-[9px] text-info uppercase">{e.edge_type}</span>
                         </div>
                       ))}

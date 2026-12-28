@@ -1,174 +1,150 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Database } from 'lucide-react';
 import { Header } from '@/components/Header';
-import {
-  Database,
-  ShieldAlert,
-  ShieldCheck,
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  Lock,
-  Layers,
-  Sparkles,
-} from 'lucide-react';
+import { Badge, ErrorNote, severityTone } from '@/components/NodeList';
+import { ProjectState } from '@/components/ProjectState';
+import { engine, MigrationStatement } from '@/lib/api';
+import { DEMO_ID, useProject } from '@/lib/useProject';
 
-interface MigrationCheck {
-  id: string;
-  migrationFile: string;
-  targetTable: string;
-  sqlStatement: string;
-  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  estimatedLockTime: string;
-  breakingEntityImpacts: string[];
-  remediation: string;
-}
-
-const MIGRATIONS: MigrationCheck[] = [
-  {
-    id: 'V4__add_order_discount.sql',
-    migrationFile: 'src/main/resources/db/migration/V4__add_order_discount.sql',
-    targetTable: 'orders',
-    sqlStatement: 'ALTER TABLE orders ADD COLUMN discount_code VARCHAR(50) NOT NULL;',
-    riskLevel: 'HIGH',
-    estimatedLockTime: '~1200ms Exclusive Table Lock',
-    breakingEntityImpacts: [
-      'Adding NOT NULL column without a DEFAULT value locks table on large datasets (>500k rows)',
-      'Breaks JPA Entity Order.java instantiation for pre-existing rows in staging',
-    ],
-    remediation: 'Add column as NULLABLE first, backfill existing rows asynchronously, then add NOT NULL constraint.',
-  },
-  {
-    id: 'V5__create_idx_orders_customer.sql',
-    migrationFile: 'src/main/resources/db/migration/V5__create_idx_orders_customer.sql',
-    targetTable: 'orders',
-    sqlStatement: 'CREATE INDEX CONCURRENTLY idx_orders_customer_id ON orders(customer_id);',
-    riskLevel: 'LOW',
-    estimatedLockTime: '0ms (Zero-Downtime Concurrent Index)',
-    breakingEntityImpacts: [],
-    remediation: 'Safe for zero-downtime production deployment.',
-  },
-  {
-    id: 'V6__drop_legacy_order_status.sql',
-    migrationFile: 'src/main/resources/db/migration/V6__drop_legacy_order_status.sql',
-    targetTable: 'orders',
-    sqlStatement: 'ALTER TABLE orders DROP COLUMN legacy_status;',
-    riskLevel: 'CRITICAL',
-    estimatedLockTime: 'Irreversible Data Loss',
-    breakingEntityImpacts: [
-      'Column is still mapped in Order.java:42 (OrderStatus enum mapping)',
-      'Will cause Hibernate MappingException upon application boot',
-    ],
-    remediation: 'Remove JPA field mapping from Java code first, deploy backend, then execute column drop.',
-  },
-];
+const EXAMPLE_SQL = `ALTER TABLE orders ADD COLUMN discount_code VARCHAR(50) NOT NULL;
+CREATE INDEX idx_orders_user ON orders(user_id);
+ALTER TABLE orders DROP COLUMN total_amount;`;
 
 export default function DBMigrationPage() {
-  const [selectedMigration, setSelectedMigration] = useState<MigrationCheck>(MIGRATIONS[0]);
+  const { project, analysis, error, reanalyze } = useProject();
+  const [files, setFiles] = useState<string[]>([]);
+  const [sql, setSql] = useState('');
+  const [results, setResults] = useState<MigrationStatement[] | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (project && analysis) engine.migrations(project.slug).then(setFiles).catch((e) => setMessage(e.message));
+  }, [project, analysis]);
+
+  const check = async (text: string) => {
+    if (!project) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      setResults(await engine.checkMigration(project.slug, text));
+    } catch (e) {
+      setResults(null);
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const open = async (path: string) => {
+    if (!project || !path) return;
+    try {
+      const { source } = await engine.file(project.slug, path);
+      setSql(source);
+      await check(source);
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
+
+  const risky = results?.filter((r) => r.risk !== 'LOW').length ?? 0;
 
   return (
     <div className="flex-1 pb-16">
-      <Header
-        title="Database Schema Migration & SQL Lock Analyzer"
-        subtitle="Detect table lock hazards, JPA entity mapping mismatches, and data loss risks before running Flyway/Liquibase"
-      />
+      <Header title="Database Migration Check" subtitle="Find data loss, long locks and code that still uses what a migration removes" />
+      {!analysis || error ? (
+        <ProjectState error={error} onRetry={reanalyze} />
+      ) : (
+        <div className="p-8 max-w-5xl mx-auto space-y-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              check(sql);
+            }}
+            className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-primaryText flex items-center gap-2">
+                <Database className="w-4 h-4 text-accent" />
+                Check a migration for {project?.name}
+              </h2>
+              {files.length > 0 && (
+                <select defaultValue="" onChange={(e) => open(e.target.value)} aria-label="SQL file" className="max-w-xs px-3 py-1.5 rounded-lg bg-secondary border border-border focus:border-accent text-xs text-primaryText placeholder-mutedText outline-none">
+                  <option value="" disabled>
+                    Open a SQL file ({files.length})
+                  </option>
+                  {files.map((f) => (
+                    <option key={f}>{f}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <textarea
+              required
+              rows={8}
+              value={sql}
+              onChange={(e) => setSql(e.target.value)}
+              aria-label="SQL"
+              placeholder="ALTER TABLE orders DROP COLUMN status;"
+              className="w-full p-3 rounded-xl font-mono bg-secondary border border-border focus:border-accent text-xs text-primaryText placeholder-mutedText outline-none"
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="submit" disabled={busy} className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold disabled:opacity-50 transition-colors">
+                {busy ? 'Checking…' : 'Check migration'}
+              </button>
+              {project?.slug === DEMO_ID && (
+                <button type="button" onClick={() => setSql(EXAMPLE_SQL)} className="text-xs font-semibold text-accent hover:underline">
+                  Use an example
+                </button>
+              )}
+              <p className="text-[11px] text-mutedText">Nothing is run against a database. Lock advice assumes PostgreSQL.</p>
+            </div>
+          </form>
 
-      <div className="p-8 max-w-7xl mx-auto space-y-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Migration List */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-bold text-primaryText uppercase font-mono tracking-wider">
-              Flyway SQL Migrations ({MIGRATIONS.length})
+          <ErrorNote message={message} />
+
+          {results && (
+            <h3 className="text-sm font-bold text-primaryText">
+              {results.length === 0 ? 'No SQL statements found.' : risky === 0 ? 'No known hazards found' : `${risky} hazard${risky === 1 ? '' : 's'} found`}
             </h3>
-
-            <div className="space-y-2">
-              {MIGRATIONS.map((m) => {
-                const isSelected = selectedMigration.id === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    onClick={() => setSelectedMigration(m)}
-                    className={`w-full p-4 rounded-xl text-left border transition-all space-y-2 ${
-                      isSelected
-                        ? 'border-accent bg-accent/5 shadow-sm'
-                        : 'border-border bg-card hover:border-accent/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-mono font-bold text-accent">{m.id}</span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold ${
-                          m.riskLevel === 'CRITICAL'
-                            ? 'bg-danger/10 text-danger'
-                            : m.riskLevel === 'HIGH'
-                            ? 'bg-warning/10 text-warning'
-                            : 'bg-success/10 text-success'
-                        }`}
-                      >
-                        {m.riskLevel} RISK
-                      </span>
-                    </div>
-                    <div className="text-[11px] font-mono text-mutedText truncate">{m.sqlStatement}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Right Migration Risk Details */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-5">
-              <div className="flex items-start justify-between">
+          )}
+          {results?.map((r, i) => (
+            <div key={i} className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={severityTone(r.risk)}>{r.risk}</Badge>
+                <h4 className="text-sm font-bold text-primaryText">{r.title}</h4>
+                <span className="ml-auto text-mutedText font-mono">line {r.line}</span>
+              </div>
+              <pre className="p-3 rounded-xl bg-tertiary border border-border font-mono text-primaryText whitespace-pre-wrap break-words">{r.sql}</pre>
+              <p className="text-secondaryText leading-relaxed">{r.explanation}</p>
+              {r.code_references.length > 0 && (
                 <div>
-                  <span className="text-[10px] font-mono uppercase text-mutedText">Migration Script Analysis</span>
-                  <h2 className="text-base font-bold font-mono text-primaryText mt-0.5">{selectedMigration.id}</h2>
-                  <p className="text-xs font-mono text-mutedText mt-0.5">{selectedMigration.migrationFile}</p>
-                </div>
-
-                <div className="text-right">
-                  <span className="text-[10px] font-mono uppercase text-mutedText">Lock Hazard</span>
-                  <div className="text-xs font-bold font-mono text-primaryText mt-0.5">{selectedMigration.estimatedLockTime}</div>
-                </div>
-              </div>
-
-              {/* SQL Statement Box */}
-              <div className="space-y-1.5">
-                <span className="text-xs font-bold font-mono text-primaryText uppercase">Target DDL Statement</span>
-                <pre className="p-3.5 rounded-xl bg-tertiary border border-border font-mono text-xs text-primaryText">
-                  {selectedMigration.sqlStatement}
-                </pre>
-              </div>
-
-              {/* Breaking Entity Impacts */}
-              <div className="space-y-3">
-                <span className="text-xs font-bold font-mono text-primaryText uppercase">JPA / Hibernate Entity Risk Check</span>
-                {selectedMigration.breakingEntityImpacts.length > 0 ? (
-                  <div className="space-y-2">
-                    {selectedMigration.breakingEntityImpacts.map((imp, i) => (
-                      <div key={i} className="p-3 rounded-xl bg-secondary border border-border flex items-start gap-2 text-xs text-secondaryText">
-                        <span className="w-1.5 h-1.5 rounded-full bg-danger mt-1.5 shrink-0" />
-                        <span>{imp}</span>
-                      </div>
+                  <div className="font-bold text-primaryText mb-1">Used in your code</div>
+                  <ul className="list-disc list-inside text-secondaryText space-y-0.5 break-words">
+                    {r.code_references.map((c) => (
+                      <li key={c}>{c}</li>
                     ))}
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-xl bg-success/5 border border-success/20 text-xs text-success flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>No JPA entity contract mismatches detected. Fully zero-downtime compatible.</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Zero-Downtime Remediation Advice */}
-              <div className="p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-1 text-xs">
-                <div className="font-bold text-primaryText font-mono uppercase">Zero-Downtime Safe Deployment Recipe</div>
-                <p className="text-secondaryText leading-relaxed">{selectedMigration.remediation}</p>
-              </div>
+                  </ul>
+                </div>
+              )}
+              {r.affected_apis.length > 0 && (
+                <p className="text-secondaryText">
+                  <strong className="text-primaryText">Endpoints that use this table: </strong>
+                  {r.affected_apis.map((a) => a.label).join(', ')}
+                </p>
+              )}
+              {r.remediation && (
+                <div className="p-3 rounded-xl bg-accent/5 border border-accent/20 text-secondaryText">
+                  <strong className="text-primaryText">Safer way: </strong>
+                  {r.remediation}
+                </div>
+              )}
             </div>
-          </div>
+          ))}
         </div>
-      </div>
+      )}
     </div>
   );
 }

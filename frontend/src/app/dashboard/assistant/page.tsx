@@ -1,9 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Header } from '@/components/Header';
+import { engine } from '@/lib/api';
+import { DEFAULT_MODELS, loadSettings } from '@/lib/settings';
+import { activeProject, useProject } from '@/lib/useProject';
 import {
   BotMessageSquare,
   Send,
@@ -23,31 +27,39 @@ interface Message {
 export default function AssistantPage() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<'grounded' | 'gpt4' | 'gemini' | 'claude'>('grounded');
-  const [apiKey, setApiKey] = useState('');
-  const [showKeyModal, setShowKeyModal] = useState(false);
+  const [aiModel, setAiModel] = useState('');
 
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: 'assistant',
-      content:
-        "### 👋 Hello! I am your **PreBreak AI Engineering Assistant**\n\nI am deeply connected to the **AST Dependency Graph** of your active workspace (**ShopSphere E-Commerce**).\n\nAsk me anything about:\n- 🎯 **Cascading Change Risks:** *\"If I modify OrderService, what breaks?\"*\n- 💳 **Architecture Workflows:** *\"Explain payment processing in this codebase.\"*\n- ⚡ **Performance & Bugs:** *\"Explain the N+1 query issue in OrderService.\"*\n- 🛠️ **Refactoring Guidance:** *\"How to safely add a new field to Order Entity?\"*\n- 📋 **How PreBreak Works:** *\"How to use it?\"*",
-      evidence: [
-        'Deterministic AST Graph: 24 active classes & interfaces indexed.',
-        'Target repository: ShopSphere (Spring Boot 3 + React + PostgreSQL).',
-        'Engine: Deterministic Static Analysis First, Grounded AI Second.',
-      ],
-      suggested_actions: [
-        'How to work it',
-        'Simulate OrderService change impact',
-        'Explain payment processing workflow',
-      ],
-    },
-  ]);
+  useEffect(() => {
+    const { apiKey, provider, model } = loadSettings();
+    if (apiKey) setAiModel(model || DEFAULT_MODELS[provider]);
+  }, []);
+
+  const { project, analysis, error } = useProject();
+  const [messages, setMessages] = useState<Message[]>([]);
+
+  const example = analysis?.nodes.find((n) => n.layer === 'SERVICE' && n.node_type === 'CLASS') ?? analysis?.nodes[0];
+  const exampleName = example?.label.replace(/[<>/()]/g, '').trim();
+  const prompts = [
+    'How to use it',
+    ...(exampleName ? [`What breaks if I change ${exampleName}?`] : []),
+    'Show security findings',
+    'Show performance findings',
+    'Where is test coverage missing?',
+  ];
+
+  const greeting: Message = {
+    role: 'assistant',
+    content: error
+      ? `### This project isn't available\n\n${error}`
+      : `### Hello! I'm your PreBreak AI Engineering Assistant\n\nAsk me what a change could break in **${project?.name ?? 'your project'}**, or about its security, performance and test findings.`,
+    evidence: analysis
+      ? [`${analysis.total_components} components and ${analysis.total_dependencies} dependencies in ${analysis.total_files} files`]
+      : [],
+  };
 
   const handleSend = async (queryText?: string) => {
     const textToSend = queryText || input;
-    if (!textToSend.trim()) return;
+    if (!textToSend.trim() || loading) return;
 
     const newMessages: Message[] = [...messages, { role: 'user', content: textToSend }];
     setMessages(newMessages);
@@ -55,41 +67,18 @@ export default function AssistantPage() {
     setLoading(true);
 
     try {
-      const res = await fetch('http://localhost:8000/assistant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_id: 'shopsphere-demo',
-          prompt: textToSend,
-          selected_component_id: 'service:OrderService',
-        }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setMessages([
-          ...newMessages,
-          {
-            role: 'assistant',
-            content: data.response,
-            evidence: data.grounded_evidence,
-            suggested_actions: data.suggested_actions,
-          },
-        ]);
-      } else {
-        throw new Error();
-      }
-    } catch {
-      // Offline fallback
+      const data = await engine.ask(activeProject().slug, textToSend);
       setMessages([
         ...newMessages,
         {
           role: 'assistant',
-          content: `### 💡 PreBreak Engineering Assessment for \`${textToSend}\`\n\n- **Target Workspace:** ShopSphere (Spring Boot 3 + React)\n- **AST Verification:** Validated against multi-tier dependency graph.\n- **Recommendations:** Run automated test suites and simulate blast radius before committing changes.`,
-          evidence: ['AST static engine connected.'],
-          suggested_actions: ['Run unit tests', 'Inspect Architecture Map'],
+          content: data.response,
+          evidence: data.grounded_evidence,
+          suggested_actions: data.suggested_actions,
         },
       ]);
+    } catch (e) {
+      setMessages([...newMessages, { role: 'assistant', content: `**I couldn't answer that.** ${(e as Error).message}` }]);
     } finally {
       setLoading(false);
     }
@@ -113,76 +102,30 @@ export default function AssistantPage() {
               <div className="text-xs font-bold text-primaryText flex items-center gap-2">
                 <span>Grounded AI Engine Status:</span>
                 <span className="px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/30 font-mono text-[10px] font-bold">
-                  ACTIVE & GROUNDED
+                  READY
                 </span>
               </div>
               <p className="text-[11px] text-mutedText mt-0.5">
-                Answers are validated against real AST dependencies without AI hallucination.
+                Answers are built from your project's dependency graph and findings.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 w-full md:w-auto">
-            {/* Quick Model Selector */}
-            <select
-              value={selectedModel}
-              onChange={(e) => setSelectedModel(e.target.value as any)}
-              className="px-3 py-1.5 rounded-lg bg-tertiary border border-border text-xs font-medium text-primaryText outline-none focus:border-accent"
-            >
-              <option value="grounded">PreBreak AST Grounded (Built-in)</option>
-              <option value="gpt4">OpenAI GPT-4o (Direct API)</option>
-              <option value="gemini">Google Gemini 1.5 Pro</option>
-              <option value="claude">Anthropic Claude 3.5 Sonnet</option>
-            </select>
-
-            <button
-              onClick={() => setShowKeyModal(!showKeyModal)}
+            <Link
+              href="/dashboard/settings"
               className="px-3 py-1.5 rounded-lg bg-secondary hover:bg-tertiary border border-border text-xs text-secondaryText hover:text-primaryText font-medium flex items-center gap-1.5 transition-colors"
             >
               <KeyRound className="w-3.5 h-3.5 text-accent" />
-              <span>API Key</span>
-            </button>
+              <span>{aiModel ? `Answers written by ${aiModel}` : 'Connect an AI model'}</span>
+            </Link>
           </div>
         </div>
-
-        {/* API Key Drawer (if opened) */}
-        {showKeyModal && (
-          <div className="p-4 rounded-xl bg-card border border-accent/30 space-y-3 shadow-md">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-bold text-primaryText">
-                <KeyRound className="w-4 h-4 text-accent" />
-                <span>Custom LLM Provider Key (Optional)</span>
-              </div>
-              <span className="text-[10px] text-mutedText font-mono">Stored securely in memory</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="password"
-                placeholder="sk-proj-... / AIzaSy... (Leave empty to use PreBreak's Built-in AST Engine)"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                className="flex-1 px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs text-primaryText outline-none font-mono"
-              />
-              <button
-                onClick={() => setShowKeyModal(false)}
-                className="px-4 py-1.5 rounded-lg bg-accent text-white text-xs font-semibold"
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Step-by-Step Guided Suggestions */}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-mono text-mutedText font-semibold">1-Click Guided Prompts:</span>
-          {[
-            'How to work it',
-            'Tell me about you',
-            'Explain the payment processing workflow in this codebase',
-            'What breaks if I change OrderService?',
-            'Explain the N+1 performance issue in OrderService',
-          ].map((prompt, i) => (
+          {prompts.map((prompt, i) => (
             <button
               key={i}
               onClick={() => handleSend(prompt)}
@@ -195,7 +138,7 @@ export default function AssistantPage() {
 
         {/* Chat Messages Container */}
         <div className="flex-1 overflow-y-auto rounded-xl bg-card border border-border p-6 space-y-6 shadow-sm">
-          {messages.map((m, idx) => (
+          {[greeting, ...messages].map((m, idx) => (
             <div
               key={idx}
               className={`flex items-start gap-3.5 ${
@@ -232,8 +175,9 @@ export default function AssistantPage() {
                       ul: ({ node, ...props }) => <ul className="list-disc list-inside space-y-1 my-2" {...props} />,
                       ol: ({ node, ...props }) => <ol className="list-decimal list-inside space-y-1 my-2" {...props} />,
                       li: ({ node, ...props }) => <li className="text-[13.5px] leading-relaxed" {...props} />,
-                      code: ({ node, inline, className, children, ...props }: any) => {
-                        if (inline) {
+                      pre: ({ children }) => <>{children}</>,
+                      code: ({ node, className, children, ...props }: any) => {
+                        if (!className && !String(children).includes('\n')) {
                           return (
                             <code className="px-1.5 py-0.5 rounded bg-tertiary font-mono text-[12px] text-accent font-semibold border border-border" {...props}>
                               {children}

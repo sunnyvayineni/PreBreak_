@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { backend, saveSession } from '@/lib/api';
 import { ArrowLeft, Lock, Mail, Smartphone, User, AlertCircle, CheckCircle2, Building, ShieldCheck } from 'lucide-react';
 
 export default function SignupPage() {
@@ -29,119 +30,38 @@ export default function SignupPage() {
     setSuccessMessage(null);
 
     try {
-      let res = await fetch('/api/backend/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      saveSession(
+        await backend.auth('register', {
           fullName,
           email: email.trim() || undefined,
           phoneNumber: phoneNumber.trim() || undefined,
           password,
-        }),
-      });
-
-      if (!res.ok) {
-        res = await fetch('http://localhost:8080/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fullName,
-            email: email.trim() || undefined,
-            phoneNumber: phoneNumber.trim() || undefined,
-            password,
-          }),
-        });
-      }
-
-      if (res.ok) {
-        const data = await res.json();
-        localStorage.setItem('devpilot_token', data.accessToken);
-        localStorage.setItem('devpilot_user', JSON.stringify({
-          id: data.userId,
-          name: data.fullName,
-          email: data.email,
-          phoneNumber: data.phoneNumber,
-          authProvider: 'LOCAL',
-          plan: 'FREE',
-          avatar: data.fullName ? data.fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() : 'DP',
-        }));
-        localStorage.setItem('devpilot_plan', 'FREE');
-
-        setSuccessMessage('Account registered successfully! Redirecting...');
-        setTimeout(() => {
-          router.push('/dashboard');
-        }, 800);
-      } else {
-        const err = await res.json().catch(() => ({}));
-        setErrorMessage(err.error || 'Registration failed. 1 email or mobile number can create only one account.');
-      }
-    } catch {
-      setErrorMessage('Could not connect to authentication service. Please ensure the backend is running.');
+        })
+      );
+      setSuccessMessage('Account registered successfully! Redirecting...');
+      setTimeout(() => router.push('/dashboard'), 800);
+    } catch (e) {
+      setErrorMessage((e as Error).message);
     } finally {
       setLoading(false);
     }
   };
 
+  // Shared demo identities: the backend accepts these only when demo OAuth is enabled (local mode)
   const handleOAuthSignup = async (provider: 'google' | 'github') => {
     setOauthLoading(provider);
     setErrorMessage(null);
 
-    const generatedEmail = provider === 'google' ? 'developer.google@devpilot.io' : 'octocat.dev@github.com';
-    const name = provider === 'google' ? 'Google Cloud Architect' : 'GitHub Open Source Engineer';
-
     try {
-      let res = await fetch(`/api/backend/auth/oauth/${provider}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider,
-          email: generatedEmail,
-          fullName: name,
-          providerId: `${provider}-${Date.now()}`,
-          avatarUrl: '',
-        }),
-      });
-
-      if (!res.ok) {
-        res = await fetch(`http://localhost:8080/api/auth/oauth/${provider}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            provider,
-            email: generatedEmail,
-            fullName: name,
-            providerId: `${provider}-${Date.now()}`,
-            avatarUrl: '',
-          }),
-        });
-      }
-
-      if (res.ok) {
-        const data = await res.json();
-        localStorage.setItem('devpilot_token', data.accessToken);
-        localStorage.setItem('devpilot_user', JSON.stringify({
-          id: data.userId,
-          name: data.fullName,
-          email: data.email,
-          phoneNumber: data.phoneNumber,
-          authProvider: provider.toUpperCase(),
-          plan: data.subscriptionPlan || 'FREE',
-          avatar: provider === 'google' ? 'G' : 'GH',
-        }));
-        localStorage.setItem('devpilot_plan', data.subscriptionPlan || 'FREE');
-        router.push('/dashboard');
-      } else {
-        throw new Error('OAuth signup failed');
-      }
-    } catch {
-      localStorage.setItem('devpilot_user', JSON.stringify({
-        name,
-        email: generatedEmail,
-        authProvider: provider.toUpperCase(),
-        plan: 'FREE',
-        avatar: provider === 'google' ? 'G' : 'GH',
-      }));
+      saveSession(
+        await backend.auth(`oauth/${provider}`, {
+          email: provider === 'google' ? 'developer.google@devpilot.io' : 'octocat.dev@github.com',
+          fullName: provider === 'google' ? 'Google Cloud Architect' : 'GitHub Open Source Engineer',
+        })
+      );
       router.push('/dashboard');
+    } catch (e) {
+      setErrorMessage((e as Error).message);
     } finally {
       setOauthLoading(null);
     }

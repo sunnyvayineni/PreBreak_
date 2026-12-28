@@ -10,6 +10,42 @@ class PythonParser(BaseParser):
     def can_parse(self, file_path: str) -> bool:
         return file_path.endswith(".py")
 
+    @staticmethod
+    def _class_details(cls: ast.ClassDef) -> dict:
+        """Typed fields (pydantic, dataclasses, SQLAlchemy) and the mapped table, if any."""
+        fields, details = {}, {}
+        for stmt in cls.body:
+            if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
+                kind = ast.unparse(stmt.annotation)
+                default = ast.unparse(stmt.value) if stmt.value else None
+                required = default is None or default.replace(" ", "").startswith("Field(...")
+                fields[stmt.target.id] = {"type": kind, "required": required, "column": stmt.target.id, "line": stmt.lineno}
+            elif isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name):
+                name = stmt.targets[0].id
+                if name == "__tablename__" and isinstance(stmt.value, ast.Constant):
+                    details["table"] = str(stmt.value.value)
+                elif isinstance(stmt.value, ast.Call) and ast.unparse(stmt.value.func).split(".")[-1] in ("Column", "mapped_column"):
+                    kind = ast.unparse(stmt.value.args[0]) if stmt.value.args else ""
+                    fields[name] = {"type": kind, "required": False, "column": name, "line": stmt.lineno}
+        return {**details, **({"fields": fields} if fields else {})}
+
+    @staticmethod
+    def _params(func, endpoint_path: str) -> List[dict]:
+        args = [a for a in func.args.posonlyargs + func.args.args if a.arg not in ("self", "cls")]
+        defaults = [None] * (len(args) - len(func.args.defaults)) + list(func.args.defaults) if len(args) >= len(func.args.defaults) else [None] * len(args)
+        params = []
+        for arg, default in list(zip(args, defaults)) + list(zip(func.args.kwonlyargs, func.args.kw_defaults)):
+            text = ast.unparse(default) if default is not None else None
+            if text and text.startswith("Depends("):
+                continue
+            params.append({
+                "name": arg.arg,
+                "type": ast.unparse(arg.annotation) if arg.annotation else "",
+                "in": "path" if "{" + arg.arg in endpoint_path else None,
+                "required": text is None or "(..." in text,
+            })
+        return params
+
     def parse_file(self, file_path: str, content: str, project_root: str) -> Tuple[List[GraphNode], List[GraphEdge]]:
         nodes: List[GraphNode] = []
         edges: List[GraphEdge] = []
@@ -49,25 +85,15 @@ class PythonParser(BaseParser):
             ))
             return nodes, edges
 
+        imports = []  # (local_name, module, symbol, relative_level, line)
         for item in tree.body:
             # 1. Imports
             if isinstance(item, ast.Import):
                 for alias in item.names:
-                    edges.append(GraphEdge(
-                        source=file_node_id,
-                        target=f"module:{alias.name}",
-                        edge_type=EdgeType.IMPORTS,
-                        metadata={"line": item.lineno}
-                    ))
+                    imports.append((alias.asname or alias.name.split(".")[0], alias.name, "*", 0, item.lineno))
             elif isinstance(item, ast.ImportFrom):
-                module = item.module or ""
-                symbols = [a.name for a in item.names]
-                edges.append(GraphEdge(
-                    source=file_node_id,
-                    target=f"module:{module}",
-                    edge_type=EdgeType.IMPORTS,
-                    metadata={"symbols": symbols, "line": item.lineno}
-                ))
+                for alias in item.names:
+                    imports.append((alias.asname or alias.name, item.module or "", alias.name, item.level, item.lineno))
 
             # 2. Classes
             elif isinstance(item, ast.ClassDef):
@@ -88,7 +114,7 @@ class PythonParser(BaseParser):
                     layer=layer,
                     line_number=item.lineno,
                     end_line_number=getattr(item, "end_lineno", item.lineno),
-                    details={"bases": c_bases}
+                    details={"bases": c_bases, **self._class_details(item)}
                 ))
 
                 for base in c_bases:
@@ -106,17 +132,23 @@ class PythonParser(BaseParser):
                 is_api = False
                 http_method = "GET"
                 endpoint_path = ""
+                response_model = ""
 
                 for dec in item.decorator_list:
                     if isinstance(dec, ast.Call):
                         if isinstance(dec.func, ast.Attribute):
                             dec_name = f"{dec.func.attr}"
                             decorators.append(dec_name)
+                            methods = next((k.value for k in dec.keywords if k.arg == "methods"), None)
+                            if dec_name == "route" and dec.args:  # Flask
+                                first = methods.elts[0] if isinstance(methods, (ast.List, ast.Tuple)) and methods.elts else None
+                                dec_name = str(first.value) if isinstance(first, ast.Constant) else "get"
                             if dec_name.lower() in ["get", "post", "put", "delete", "patch"]:
                                 is_api = True
                                 http_method = dec_name.upper()
                                 if dec.args and isinstance(dec.args[0], ast.Constant):
                                     endpoint_path = str(dec.args[0].value)
+                                response_model = next((ast.unparse(k.value) for k in dec.keywords if k.arg == "response_model"), "")
 
                 is_test = f_name.startswith("test_") or file_layer == LayerType.TEST
                 node_type = NodeType.API_ENDPOINT if is_api else (NodeType.TEST_CASE if is_test else NodeType.FUNCTION)
@@ -136,9 +168,40 @@ class PythonParser(BaseParser):
                         "http_method": http_method if is_api else None,
                         "endpoint_path": endpoint_path if is_api else None,
                         "is_test": is_test,
-                        "decorators": decorators
+                        "decorators": decorators,
+                        "method_name": f_name,
+                        "params": self._params(item, endpoint_path),
+                        "return_type": response_model or (ast.unparse(item.returns) if item.returns else "")
                     }
                 ))
+
+        # Attribute imports and same-file references to the definitions that use them
+        definitions = {}
+        module_level_names = set()
+        for item in tree.body:
+            names = {n.id for n in ast.walk(item) if isinstance(n, ast.Name)}
+            if isinstance(item, ast.ClassDef):
+                definitions[f"class:{rel_path}#{item.name}"] = (item.name, names)
+            elif isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                definitions[f"func:{rel_path}#{item.name}"] = (item.name, names)
+            else:
+                module_level_names |= names
+
+        for local, module, symbol, level, line in imports:
+            users = [nid for nid, (_, names) in definitions.items() if local in names]
+            if not users and (local in module_level_names or symbol == "*"):
+                users = [file_node_id]
+            for user in users:
+                edges.append(GraphEdge(
+                    source=user,
+                    target=f"module:{module}",
+                    edge_type=EdgeType.IMPORTS,
+                    metadata={"symbols": [symbol], "level": level, "line": line}
+                ))
+        for source, (_, names) in definitions.items():
+            for target, (name, _) in definitions.items():
+                if source != target and name in names:
+                    edges.append(GraphEdge(source=source, target=target, edge_type=EdgeType.CALLS))
 
         if not nodes:
             nodes.append(GraphNode(

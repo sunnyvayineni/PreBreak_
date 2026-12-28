@@ -4,9 +4,13 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 RUN mkdir -p public
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
 COPY . .
+# next.config.js bakes the proxy targets in at build time
+ARG BACKEND_API_URL=http://backend:8080/api
+ARG ANALYSIS_SERVICE_URL=http://analysis-service:8000
+ENV BACKEND_API_URL=$BACKEND_API_URL ANALYSIS_SERVICE_URL=$ANALYSIS_SERVICE_URL
 RUN npm run build
 
 FROM node:22-alpine AS runner

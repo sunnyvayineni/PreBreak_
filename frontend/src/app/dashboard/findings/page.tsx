@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Header } from '@/components/Header';
-import { SHOPSPHERE_FINDINGS, Finding } from '@/lib/api';
+import { ProjectState } from '@/components/ProjectState';
+import { useProject } from '@/lib/useProject';
 import {
   ShieldAlert,
   Search,
@@ -17,11 +19,12 @@ import {
 } from 'lucide-react';
 
 export default function FindingsPage() {
-  const [findings] = useState<Finding[]>(SHOPSPHERE_FINDINGS);
+  const { analysis, error, isAnalyzing, reanalyze } = useProject();
+  const findings = analysis?.findings ?? [];
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedSeverity, setSelectedSeverity] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [expandedId, setExpandedId] = useState<string | null>('SEC-0001');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const filteredFindings = findings.filter((f) => {
     const matchesCat = selectedCategory === 'ALL' || f.category === selectedCategory;
@@ -52,9 +55,13 @@ export default function FindingsPage() {
       <Header
         title="Findings & Security Explorer"
         subtitle="Static AST Vulnerabilities, Code Smells, N+1 Queries & Missing Tests"
+        onReanalyze={reanalyze}
+        isAnalyzing={isAnalyzing}
       />
 
-      <div className="p-8 max-w-7xl mx-auto space-y-6">
+      {(!analysis || error) && <ProjectState error={error} onRetry={reanalyze} />}
+
+      <div className={`p-8 max-w-7xl mx-auto space-y-6 ${!analysis || error ? 'hidden' : ''}`}>
         {/* Filters and Search Toolbar */}
         <div className="p-4 rounded-2xl bg-card border border-border flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -130,7 +137,13 @@ export default function FindingsPage() {
                       <h3 className="text-sm font-bold text-primaryText">{f.title}</h3>
                       <div className="flex items-center gap-1.5 text-xs font-mono text-secondaryText">
                         <FileCode2 className="w-3.5 h-3.5 text-mutedText" />
-                        <span>{f.file_path}:{f.line_number}</span>
+                        <Link
+                          href={`/dashboard/code-viewer?file=${encodeURIComponent(f.file_path)}&line=${f.line_number}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="hover:text-accent hover:underline"
+                        >
+                          {f.file_path}:{f.line_number}
+                        </Link>
                       </div>
                     </div>
 

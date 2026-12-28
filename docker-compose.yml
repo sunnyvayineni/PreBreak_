@@ -38,9 +38,14 @@ services:
     ports:
       - "${ANALYSIS_SERVICE_PORT:-8000}:8000"
     environment:
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - JWT_SECRET=${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-}
     volumes:
       - ./demo-project:/app/demo-project:ro
+      # Projects uploaded through the backend, at the same path in both containers
+      - project_files:/root/.devpilot:ro
+      - engine_workspaces:/tmp/devpilot_workspaces
 
   backend:
     build:
@@ -64,6 +69,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpilot_secure_pass_2026}
       JWT_SECRET: ${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
       ANALYSIS_SERVICE_URL: http://analysis-service:8000
+    volumes:
+      - project_files:/root/.devpilot
 
   frontend:
     build:
@@ -83,3 +90,5 @@ services:
 
 volumes:
   postgres_data:
+  project_files:
+  engine_workspaces:

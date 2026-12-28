@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { activeProject } from '@/lib/useProject';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -37,6 +38,9 @@ const NAV_ITEMS = [
 
 export const Sidebar: React.FC = () => {
   const pathname = usePathname();
+  const [workspace, setWorkspace] = useState('');
+
+  useEffect(() => setWorkspace(activeProject().name), [pathname]);
 
   return (
     <aside className="w-64 bg-secondary/90 backdrop-blur-xl border-r border-border flex flex-col justify-between h-screen sticky top-0 z-30 select-none">
@@ -67,7 +71,7 @@ export const Sidebar: React.FC = () => {
             </span>
           </div>
           <div className="text-xs font-semibold text-primaryText truncate mt-1 flex items-center justify-between">
-            <span className="font-display">ShopSphere E-Commerce</span>
+            <span className="font-display truncate">{workspace}</span>
             <GitFork className="w-3.5 h-3.5 text-accent group-hover:rotate-12 transition-transform" />
           </div>
         </div>

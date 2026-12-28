@@ -1,13 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { Header } from '@/components/Header';
-import {
-  SHOPSPHERE_PROJECT,
-  SHOPSPHERE_HEALTH,
-  SHOPSPHERE_FINDINGS,
-} from '@/lib/api';
+import { ProjectState } from '@/components/ProjectState';
+import { useProject } from '@/lib/useProject';
 import {
   Layers,
   FileCode2,
@@ -19,21 +16,10 @@ import {
   Flame,
   AlertTriangle,
   Sparkles,
-  GitBranch,
 } from 'lucide-react';
 
 export default function DashboardOverviewPage() {
-  const [project] = useState(SHOPSPHERE_PROJECT);
-  const [health] = useState(SHOPSPHERE_HEALTH);
-  const [findings] = useState(SHOPSPHERE_FINDINGS);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-
-  const handleReanalyze = () => {
-    setIsAnalyzing(true);
-    setTimeout(() => {
-      setIsAnalyzing(false);
-    }, 1500);
-  };
+  const { project, analysis, error, isAnalyzing, reanalyze } = useProject();
 
   const getHealthColor = (score: number) => {
     if (score >= 80) return 'text-success border-success/30 bg-success/10';
@@ -41,14 +27,35 @@ export default function DashboardOverviewPage() {
     return 'text-danger border-danger/30 bg-danger/10';
   };
 
+  const grade = (score: number) => (score >= 90 ? 'A' : score >= 80 ? 'B' : score >= 70 ? 'C' : score >= 60 ? 'D' : 'F');
+
+  const header = (
+    <Header
+      title={`Project Workspace: ${project?.name ?? ''}`}
+      subtitle="AI-Powered Codebase Overview & Engineering Health Assessment"
+      onReanalyze={reanalyze}
+      isAnalyzing={isAnalyzing}
+    />
+  );
+
+  if (!project || !analysis || error) {
+    return (
+      <div className="flex-1 pb-16">
+        {header}
+        <ProjectState error={error} onRetry={reanalyze} />
+      </div>
+    );
+  }
+
+  const { health } = analysis;
+  const severityOrder = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
+  const findings = [...analysis.findings].sort(
+    (a, b) => severityOrder.indexOf(a.severity) - severityOrder.indexOf(b.severity)
+  );
+
   return (
     <div className="flex-1 pb-16">
-      <Header
-        title="Project Workspace: ShopSphere"
-        subtitle="AI-Powered Codebase Overview & Engineering Health Assessment"
-        onReanalyze={handleReanalyze}
-        isAnalyzing={isAnalyzing}
-      />
+      {header}
 
       <div className="p-8 space-y-8 max-w-7xl mx-auto">
         {/* Project Header Banner */}
@@ -58,9 +65,6 @@ export default function DashboardOverviewPage() {
               <span className="px-2.5 py-0.5 rounded-full bg-accent/10 text-accent font-mono text-[10px] font-bold uppercase border border-accent/20">
                 Active Repository
               </span>
-              <span className="text-xs text-mutedText font-mono flex items-center gap-1">
-                <GitBranch className="w-3 h-3" /> main
-              </span>
             </div>
             <h2 className="text-2xl font-extrabold text-primaryText tracking-tight">
               {project.name}
@@ -69,7 +73,7 @@ export default function DashboardOverviewPage() {
               {project.description}
             </p>
             <div className="flex flex-wrap gap-2 pt-2">
-              {['Java 17', 'Spring Boot 3', 'TypeScript', 'React', 'PostgreSQL', 'Docker'].map((tech) => (
+              {analysis.detected_technologies.map((tech) => (
                 <span
                   key={tech}
                   className="px-2 py-0.5 rounded bg-tertiary border border-border text-[10px] font-mono text-secondaryText"
@@ -89,7 +93,7 @@ export default function DashboardOverviewPage() {
               </div>
             </div>
             <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center font-mono font-bold text-xl ${getHealthColor(health.overall_score)}`}>
-              B+
+              {grade(health.overall_score)}
             </div>
           </div>
         </div>
@@ -159,8 +163,8 @@ export default function DashboardOverviewPage() {
               <span className="text-xs font-mono uppercase">Scanned Files</span>
               <FileCode2 className="w-4 h-4 text-accent" />
             </div>
-            <div className="text-2xl font-mono font-bold text-primaryText">{project.totalFiles}</div>
-            <div className="text-[11px] text-secondaryText">Java & TypeScript ASTs</div>
+            <div className="text-2xl font-mono font-bold text-primaryText">{analysis.total_files}</div>
+            <div className="text-[11px] text-secondaryText">Primary language: {analysis.primary_language}</div>
           </div>
 
           <div className="p-5 rounded-xl bg-card border border-border space-y-2">
@@ -168,7 +172,7 @@ export default function DashboardOverviewPage() {
               <span className="text-xs font-mono uppercase">Extracted Symbols</span>
               <Layers className="w-4 h-4 text-info" />
             </div>
-            <div className="text-2xl font-mono font-bold text-primaryText">{project.totalComponents}</div>
+            <div className="text-2xl font-mono font-bold text-primaryText">{analysis.total_components}</div>
             <div className="text-[11px] text-secondaryText">Classes, APIs, Entities & Tests</div>
           </div>
 
@@ -177,7 +181,7 @@ export default function DashboardOverviewPage() {
               <span className="text-xs font-mono uppercase">Mapped Dependencies</span>
               <Share2 className="w-4 h-4 text-warning" />
             </div>
-            <div className="text-2xl font-mono font-bold text-primaryText">{project.totalDependencies}</div>
+            <div className="text-2xl font-mono font-bold text-primaryText">{analysis.total_dependencies}</div>
             <div className="text-[11px] text-secondaryText">Multi-Tier Graph Edges</div>
           </div>
 
@@ -187,7 +191,9 @@ export default function DashboardOverviewPage() {
               <ShieldAlert className="w-4 h-4 text-danger" />
             </div>
             <div className="text-2xl font-mono font-bold text-primaryText">{findings.length}</div>
-            <div className="text-[11px] text-danger font-medium">1 Critical Secret Vector</div>
+            <div className="text-[11px] text-danger font-medium">
+              {health.findings_count.critical} critical · {health.findings_count.high} high
+            </div>
           </div>
         </div>
 
@@ -199,10 +205,10 @@ export default function DashboardOverviewPage() {
               <span>Flagship Capability</span>
             </div>
             <h3 className="text-lg font-bold text-primaryText">
-              Simulate Change Impact on `OrderService.java`
+              Simulate a change before you make it
             </h3>
             <p className="text-xs text-secondaryText max-w-xl">
-              Inspect cascading ripples across OrderController, PaymentService, and downstream UI checkout flows before making a code change.
+              Pick any component in {project.name} to see the callers, endpoints, screens and tests that depend on it.
             </p>
           </div>
 
@@ -265,6 +271,7 @@ export default function DashboardOverviewPage() {
             </div>
 
             <div className="space-y-3">
+              {findings.length === 0 && <p className="text-xs text-mutedText">No findings in this project.</p>}
               {findings.slice(0, 3).map((f) => (
                 <div
                   key={f.id}

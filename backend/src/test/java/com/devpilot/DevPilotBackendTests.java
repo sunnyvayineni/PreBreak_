@@ -65,4 +65,32 @@ class DevPilotBackendTests {
 
         assertThrows(IllegalArgumentException.class, () -> authService.register(req2));
     }
+
+    @Test
+    void testBlankPhoneNumbersDoNotCollide() {
+        for (String email : new String[]{"one@devpilot.io", "two@devpilot.io"}) {
+            AuthResponse resp = authService.register(RegisterRequest.builder()
+                    .fullName("No Phone").email(email).phoneNumber("").password("Password123!").build());
+            assertNull(resp.getPhoneNumber());
+        }
+    }
+
+    @Test
+    void testPhoneLoginIgnoresFormatting() {
+        authService.register(RegisterRequest.builder()
+                .fullName("Asha").phoneNumber("+91 98765 43210").password("Password123!").build());
+
+        AuthResponse resp = authService.login(LoginRequest.builder()
+                .identifier("+919876543210").password("Password123!").build());
+        assertNotNull(resp.getAccessToken());
+    }
+
+    @Test
+    void testUnverifiedOAuthIsRefused() {
+        authService.register(RegisterRequest.builder()
+                .fullName("Victim").email("victim@devpilot.io").password("Password123!").build());
+
+        assertThrows(IllegalStateException.class, () -> authService.oauthLogin(
+                new OAuthLoginRequest("google", "victim@devpilot.io", "Attacker", "x", "")));
+    }
 }

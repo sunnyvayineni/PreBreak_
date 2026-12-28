@@ -30,21 +30,29 @@ class PerformanceAnalyzer:
                 # 1. Detect N+1 Query Patterns (DB calls inside loops)
                 inside_loop = False
                 loop_start_line = 0
+                loop_indent = depth = 0
 
                 for idx, line in enumerate(lines):
                     l_str = line.strip()
                     if l_str.startswith("//") or l_str.startswith("#"):
                         continue
 
-                    if re.search(r'\b(?:for|while|forEach)\s*\(', l_str):
-                        inside_loop = True
-                        loop_start_line = idx + 1
-                    elif "}" in l_str and inside_loop:
-                        inside_loop = False
+                    indent = len(line) - len(line.lstrip())
+                    if file.endswith(".py"):
+                        if inside_loop and l_str and indent <= loop_indent:
+                            inside_loop = False
+                        if not inside_loop and re.match(r'(?:async\s+)?(?:for|while)\b.*:', l_str):
+                            inside_loop, loop_indent, loop_start_line = True, indent, idx + 1
+                            continue
+                    else:
+                        if not inside_loop and re.search(r'\b(?:for|while|forEach)\s*\(', l_str):
+                            inside_loop, depth, loop_start_line = True, 0, idx + 1
+                        if inside_loop:
+                            depth += line.count("{") - line.count("}")
 
                     if inside_loop:
                         # Check for database repository or finder calls inside loop
-                        if re.search(r'\b(?:findById|findBy|getOne|repository\.find|db\.query|session\.get)\s*\(', l_str):
+                        if re.search(r'\b(?:findBy\w+|findOne\w*|find_one|getOne|getReferenceById|\w*[rR]epository\.find\w*|db\.query|session\.(?:get|query|execute)|cursor\.execute|objects\.(?:get|filter))\s*\(', l_str):
                             findings.append(Finding(
                                 id=f"PERF-{finding_id_seq:04d}",
                                 category=FindingCategory.PERFORMANCE,
@@ -58,6 +66,10 @@ class PerformanceAnalyzer:
                             ))
                             finding_id_seq += 1
                             inside_loop = False # reset after reporting
+
+                    # The loop body has closed (or was a single statement)
+                    if inside_loop and not file.endswith(".py") and depth <= 0 and l_str.endswith(("}", ";", ")")):
+                        inside_loop = False
 
                 # 2. Detect Unpaginated findAll in REST Controllers
                 if "controller" in rel_path.lower() or "api" in rel_path.lower():

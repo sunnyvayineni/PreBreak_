@@ -97,9 +97,10 @@ class EngineeringHealth(BaseModel):
 
 class ImpactAnalysisRequest(BaseModel):
     project_id: str
-    component_id: str
+    component_id: Optional[str] = None
     component_name: Optional[str] = None
     file_path: Optional[str] = None
+    max_depth: int = Field(default=5, ge=1, le=10)
 
 class ImpactAnalysisResult(BaseModel):
     target_component: GraphNode
@@ -123,6 +124,11 @@ class ProjectAnalysisRequest(BaseModel):
     project_path: str
     project_name: Optional[str] = None
 
+class GitHubImportRequest(BaseModel):
+    repository_url: str
+    project_name: Optional[str] = None
+    description: str = ""
+
 class ProjectAnalysisResponse(BaseModel):
     project_id: str
     detected_technologies: List[str]
@@ -137,10 +143,70 @@ class ProjectAnalysisResponse(BaseModel):
     health: EngineeringHealth
     timestamp: str
 
+class ContractChange(BaseModel):
+    breaking: bool
+    message: str
+
+class EndpointContract(BaseModel):
+    method: str
+    path: str
+    status: str  # CURRENT, or when comparing: REMOVED, BREAKING, CHANGED, ADDED, UNCHANGED
+    location: str
+    params: List[Dict[str, Any]] = Field(default_factory=list)
+    return_type: str = ""
+    changes: List[ContractChange] = Field(default_factory=list)
+    callers: List[GraphNode] = Field(default_factory=list)
+
+class ChangedFile(BaseModel):
+    path: str
+    status: str
+    additions: int
+    deletions: int
+
+class ReviewRequest(BaseModel):
+    diff: Optional[str] = None
+    pull_request_url: Optional[str] = None
+
+class ReviewResult(BaseModel):
+    title: Optional[str] = None
+    verdict: str  # BLOCK, REVIEW or PASS
+    reasons: List[str]
+    risk_score: int
+    risk_evidence: List[str]
+    changed_files: List[ChangedFile]
+    changed_components: List[GraphNode]
+    affected_components: List[GraphNode]
+    affected_apis: List[GraphNode]
+    affected_frontend_components: List[GraphNode]
+    affected_tests: List[GraphNode]
+    breaking_changes: List[str]
+    contract_changes: List[EndpointContract]
+    new_findings: List[Finding]
+    skipped_files: List[str] = Field(default_factory=list)
+
+class MigrationRequest(BaseModel):
+    sql: str = Field(max_length=500_000)
+
+class MigrationStatement(BaseModel):
+    line: int
+    sql: str
+    risk: str
+    title: str
+    explanation: str
+    remediation: str
+    table: Optional[str] = None
+    column: Optional[str] = None
+    code_references: List[str] = Field(default_factory=list)
+    affected_apis: List[GraphNode] = Field(default_factory=list)
+    affected_tests: List[GraphNode] = Field(default_factory=list)
+
 class AIExplanationRequest(BaseModel):
     project_id: str
     prompt: str
     selected_component_id: Optional[str] = None
+    provider: Optional[str] = None  # gemini, openai or anthropic; None uses the server's own setting
+    model: Optional[str] = None
+    api_key: Optional[str] = None
     impact_data: Optional[Dict[str, Any]] = None
     conversation_history: Optional[List[Dict[str, str]]] = Field(default_factory=list)
 

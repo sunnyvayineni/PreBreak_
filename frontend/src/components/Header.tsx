@@ -59,6 +59,9 @@ export const Header: React.FC<HeaderProps> = ({
     localStorage.removeItem('devpilot_token');
     localStorage.removeItem('devpilot_user');
     localStorage.removeItem('devpilot_plan');
+    localStorage.removeItem('prebreak_projects');
+    localStorage.removeItem('active_project_id');
+    sessionStorage.removeItem('prebreak_keys');
     router.push('/login');
   };
 
@@ -82,14 +85,14 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Re-Analyze Button */}
-        <button
+        {onReanalyze && <button
           onClick={onReanalyze}
           disabled={isAnalyzing}
           className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-tertiary to-elevated border border-border hover:border-accent text-xs font-semibold text-primaryText transition-all disabled:opacity-50 shadow-sm hover:shadow-glow-accent"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isAnalyzing ? 'animate-spin text-accent' : 'text-accent'}`} />
           <span>{isAnalyzing ? 'Parsing AST...' : 'Run AST Scan'}</span>
-        </button>
+        </button>}
 
         {/* User Profile & Subscription Badge */}
         <div className="relative pl-3 border-l border-border/80">
