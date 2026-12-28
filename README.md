@@ -84,6 +84,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for how they work together.
 
 The ShopSphere demo is open to everyone. Sign up to import your own projects; only your account can see them.
 
+### "Continue with Google"
+
+```bash
+./start.sh google   # shows what to create at Google, and saves the client ID and secret in .env
+./start.sh          # restart to use them
+```
+
+Until this is set up, the button is hidden. If someone already has a password account with the same email address, they enter that password once to connect the two.
+
 ### "Forgot password" emails
 
 ```bash

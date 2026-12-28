@@ -31,6 +31,7 @@ The browser only talks to Next.js, which passes `/api/backend/*` to Spring Boot 
 - Passwords are hashed with BCrypt.
 - Five wrong passwords in a row pause sign-in for that account for 15 minutes. Change this under `app.auth` in `backend/src/main/resources/application.yml`. Counts are kept in memory, so a restart clears them. Someone who knows an email address can cause this pause on purpose.
 - Password reset links are signed, work once and expire after 30 minutes. They are not stored. Existing sign-ins on other devices stay valid until they expire, at most 24 hours.
+- Google sign-in only finishes in the browser that started it, and people are recognised by their Google id, not their email address. An existing password account is connected only after its password is entered.
 - AI and GitHub keys stay in the browser tab and are sent only with the requests that need them.
 
 ## Limits

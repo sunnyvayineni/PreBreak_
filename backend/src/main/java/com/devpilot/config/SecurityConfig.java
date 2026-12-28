@@ -81,6 +81,7 @@ public class SecurityConfig {
                                 "/auth/options",
                                 "/auth/forgot-password",
                                 "/auth/reset-password",
+                                "/auth/google/**",
                                 "/error",
                                 "/h2-console/**",
                                 "/actuator/health",

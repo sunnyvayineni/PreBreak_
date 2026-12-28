@@ -3,6 +3,7 @@ package com.devpilot.auth.controller;
 import com.devpilot.auth.dto.AuthDTOs.*;
 import com.devpilot.auth.security.TooManyAttemptsException;
 import com.devpilot.auth.service.AuthService;
+import com.devpilot.auth.service.GoogleSignInService;
 import com.devpilot.auth.service.PasswordResetService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -17,10 +18,12 @@ public class AuthController {
 
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
+    private final GoogleSignInService googleSignInService;
 
-    public AuthController(AuthService authService, PasswordResetService passwordResetService) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService, GoogleSignInService googleSignInService) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
+        this.googleSignInService = googleSignInService;
     }
 
     @PostMapping("/register")
@@ -52,7 +55,7 @@ public class AuthController {
     /** What the sign-in page can offer on this server. */
     @GetMapping("/options")
     public Map<String, Boolean> options() {
-        return Map.of("passwordReset", passwordResetService.isAvailable());
+        return Map.of("passwordReset", passwordResetService.isAvailable(), "google", googleSignInService.isAvailable());
     }
 
     @PostMapping("/forgot-password")

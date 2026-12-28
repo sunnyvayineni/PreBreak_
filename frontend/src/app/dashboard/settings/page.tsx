@@ -106,41 +106,44 @@ function Account() {
         <p>
           {user.name}, {user.email.endsWith('@devpilot.local') ? user.phoneNumber : user.email}
         </p>
+        {user.googleOnly && <p className="text-sm">You sign in with Google.</p>}
       </div>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setError(null);
-          setMessage(null);
-          try {
-            await account.changePassword(current, next);
-            setCurrent('');
-            setNext('');
-            setMessage('Password changed');
-          } catch (err) {
-            setError((err as Error).message);
-          }
-        }}
-        className="space-y-4 p-5 sm:p-6"
-      >
-        <ErrorNote message={error} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Current password" htmlFor="current">
-            <input id="current" type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className="input" />
-          </Field>
-          <Field label="New password" htmlFor="new" hint="At least 8 characters">
-            <input id="new" type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} className="input" />
-          </Field>
-        </div>
-        <div className="flex items-center gap-4">
-          <button type="submit" className="btn-quiet">
-            Change password
-          </button>
-          <span role="status" className="text-sm font-semibold text-safe">
-            {message}
-          </span>
-        </div>
-      </form>
+      {!user.googleOnly && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setError(null);
+            setMessage(null);
+            try {
+              await account.changePassword(current, next);
+              setCurrent('');
+              setNext('');
+              setMessage('Password changed');
+            } catch (err) {
+              setError((err as Error).message);
+            }
+          }}
+          className="space-y-4 p-5 sm:p-6"
+        >
+          <ErrorNote message={error} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Current password" htmlFor="current">
+              <input id="current" type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className="input" />
+            </Field>
+            <Field label="New password" htmlFor="new" hint="At least 8 characters">
+              <input id="new" type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} className="input" />
+            </Field>
+          </div>
+          <div className="flex items-center gap-4">
+            <button type="submit" className="btn-quiet">
+              Change password
+            </button>
+            <span role="status" className="text-sm font-semibold text-safe">
+              {message}
+            </span>
+          </div>
+        </form>
+      )}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -164,11 +167,13 @@ function Account() {
         </div>
         <ErrorNote message={deleteError} />
         <div className="flex flex-wrap items-end gap-3">
-          <div className="w-64 max-w-full">
-            <Field label="Your password" htmlFor="delete-password">
-              <input id="delete-password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
-            </Field>
-          </div>
+          {!user.googleOnly && (
+            <div className="w-64 max-w-full">
+              <Field label="Your password" htmlFor="delete-password">
+                <input id="delete-password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
+              </Field>
+            </div>
+          )}
           <button type="submit" className="btn border border-crack text-crack hover:bg-crack/10">
             Delete account
           </button>

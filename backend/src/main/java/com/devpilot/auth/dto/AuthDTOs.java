@@ -125,9 +125,34 @@ public class AuthDTOs {
         public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
     }
 
-    public static class DeleteAccountRequest {
+    public static class GoogleFinishRequest {
+        @NotBlank(message = "Google sign-in did not finish. Please try again.")
+        private String code;
+
+        @NotBlank(message = "Google sign-in did not finish. Please try again.")
+        private String state;
+
+        public String getCode() { return code; }
+        public void setCode(String code) { this.code = code; }
+        public String getState() { return state; }
+        public void setState(String state) { this.state = state; }
+    }
+
+    public static class GoogleConnectRequest {
+        @NotBlank(message = "Please continue with Google again.")
+        private String ticket;
+
         @NotBlank(message = "Enter your password")
         private String password;
+
+        public String getTicket() { return ticket; }
+        public void setTicket(String ticket) { this.ticket = ticket; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
+    }
+
+    public static class DeleteAccountRequest {
+        private String password; // empty for accounts that only sign in with Google
 
         public String getPassword() { return password; }
         public void setPassword(String password) { this.password = password; }

@@ -66,6 +66,31 @@ if [ "$MODE" = "email" ]; then
     chmod 600 .env
     echo "✅ Saved in .env. Run ./start.sh to use it."
 
+elif [ "$MODE" = "google" ]; then
+    APP="$(grep "^APP_URL=" .env | tail -1 | cut -d= -f2- || true)"
+    APP="${APP:-http://localhost:3000}"
+    echo "Set up \"Continue with Google\""
+    echo "  1. Open https://console.cloud.google.com/auth/clients and create a client of type \"Web application\"."
+    echo "  2. Under \"Authorized redirect URIs\" add exactly:  ${APP%/}/auth/google"
+    echo "  3. Copy the client ID and the client secret to here."
+    read -r -p "Client ID: " CLIENT
+    read -r -s -p "Client secret (stays hidden): " SECRET; echo
+    CLIENT="${CLIENT// /}"; SECRET="${SECRET// /}"
+    if [[ ! "$CLIENT" =~ ^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$ ]] || [[ ! "$SECRET" =~ ^[A-Za-z0-9_-]+$ ]]; then
+        echo "Nothing was saved. The client ID ends in .apps.googleusercontent.com, and the secret has only letters, digits, - and _."
+        exit 1
+    fi
+    # Google checks the ID and secret first, before it refuses this made-up code
+    ANSWER="$(printf 'data = "client_id=%s&client_secret=%s&code=test&grant_type=authorization_code&redirect_uri=%s"\n' "$CLIENT" "$SECRET" "${APP%/}/auth/google" \
+        | curl -s --max-time 20 -K - https://oauth2.googleapis.com/token || true)"
+    if [[ "$ANSWER" == *invalid_client* ]]; then
+        echo "Nothing was saved: Google does not know this client ID and secret. Copy both again."
+        exit 1
+    fi
+    save GOOGLE_CLIENT_ID "$CLIENT"; save GOOGLE_CLIENT_SECRET "$SECRET"
+    chmod 600 .env
+    echo "✅ Saved in .env. Run ./start.sh to use it."
+
 elif [ "$MODE" = "docker" ]; then
     echo "🐳 Mode: Docker Compose"
     if ! docker info > /dev/null 2>&1; then
@@ -94,7 +119,7 @@ elif [ "$MODE" = "docker" ]; then
 
 elif [ "$MODE" = "local" ]; then
     # Both services need the same secret. The rest of .env describes the Docker setup.
-    for name in JWT_SECRET GEMINI_API_KEY GEMINI_MODEL APP_URL MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM; do
+    for name in JWT_SECRET GEMINI_API_KEY GEMINI_MODEL APP_URL MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
         value="$(grep "^$name=" .env | tail -1 | cut -d= -f2- || true)"
         [ -z "$value" ] || export "$name=$value"
     done
@@ -114,6 +139,6 @@ elif [ "$MODE" = "local" ]; then
     trap "kill $PID_FASTAPI $PID_BACKEND $PID_FRONTEND" EXIT
     wait
 else
-    echo "Usage: ./start.sh [docker|local|email]"
+    echo "Usage: ./start.sh [docker|local|email|google]"
     exit 1
 fi

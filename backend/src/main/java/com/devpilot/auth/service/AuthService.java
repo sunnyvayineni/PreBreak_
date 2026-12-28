@@ -11,14 +11,13 @@ import com.devpilot.project.repository.ProjectRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -91,22 +90,7 @@ public class AuthService {
                 new UsernamePasswordAuthenticationToken(email, request.getPassword())
         );
 
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        String accessToken = tokenProvider.generateAccessToken(authentication);
-        String refreshToken = tokenProvider.generateRefreshToken(user.getEmail());
-
-        return AuthResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
-                .tokenType("Bearer")
-                .userId(user.getId())
-                .email(user.getEmail())
-                .phoneNumber(user.getPhoneNumber())
-                .fullName(user.getFullName())
-                .authProvider(user.getAuthProvider())
-                .subscriptionPlan(user.getSubscriptionPlan())
-                .roles(user.getRoles().stream().map(Enum::name).collect(Collectors.toSet()))
-                .build();
+        return session(user, authentication);
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -132,18 +116,49 @@ public class AuthService {
         );
         attemptLimiter.succeeded(account);
 
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        String accessToken = tokenProvider.generateAccessToken(authentication);
-        String refreshToken = tokenProvider.generateRefreshToken(user.getEmail());
+        return session(user, authentication);
+    }
 
-        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        Set<String> roles = userDetails.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.toSet());
+    /**
+     * Signs in someone Google has identified, creating the account the first time. Empty if the email address
+     * already has an account that is not connected to Google: anyone could have signed up with that address, so
+     * its password has to prove first that both belong to the same person.
+     */
+    @Transactional
+    public Optional<AuthResponse> signInWithGoogle(String googleId, String email, String fullName) {
+        Optional<User> known = userRepository.findByGoogleId(googleId);
+        if (known.isEmpty()) {
+            if (userRepository.existsByEmail(email)) return Optional.empty();
+            User user = User.builder()
+                    .fullName(fullName.length() > 100 ? fullName.substring(0, 100) : fullName)
+                    .email(email)
+                    .password(passwordEncoder.encode(UUID.randomUUID().toString())) // nobody knows it
+                    .authProvider("GOOGLE")
+                    .subscriptionPlan("FREE")
+                    .roles(Set.of(Role.ROLE_USER))
+                    .build();
+            user.setGoogleId(googleId);
+            known = Optional.of(userRepository.save(user));
+        }
+        return known.map(this::session);
+    }
 
+    @Transactional
+    public AuthResponse connectGoogle(String email, String googleId, String password) {
+        User user = verified(email, password);
+        user.setGoogleId(googleId);
+        return session(userRepository.save(user));
+    }
+
+    private AuthResponse session(User user) {
+        CustomUserDetails details = CustomUserDetails.build(user);
+        return session(user, new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities()));
+    }
+
+    private AuthResponse session(User user, Authentication authentication) {
         return AuthResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
+                .accessToken(tokenProvider.generateAccessToken(authentication))
+                .refreshToken(tokenProvider.generateRefreshToken(user.getEmail()))
                 .tokenType("Bearer")
                 .userId(user.getId())
                 .email(user.getEmail())
@@ -151,7 +166,7 @@ public class AuthService {
                 .fullName(user.getFullName())
                 .authProvider(user.getAuthProvider())
                 .subscriptionPlan(user.getSubscriptionPlan() != null ? user.getSubscriptionPlan() : "FREE")
-                .roles(roles)
+                .roles(user.getRoles().stream().map(Enum::name).collect(Collectors.toSet()))
                 .build();
     }
 
@@ -164,7 +179,9 @@ public class AuthService {
 
     @Transactional
     public void deleteAccount(String email, String password) {
-        User user = verified(email, password);
+        User user = userRepository.findByEmail(email)
+                .filter(u -> "GOOGLE".equals(u.getAuthProvider())) // has no password to ask for
+                .orElseGet(() -> verified(email, password));
         projectRepository.deleteAll(projectRepository.findAllByOwnerOrderByUpdatedAtDesc(user));
         userRepository.delete(user);
     }
@@ -173,7 +190,7 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("Account not found. Please sign in again."));
         attemptLimiter.check(attemptKey(user));
-        if (!passwordEncoder.matches(password, user.getPassword())) {
+        if (password == null || !passwordEncoder.matches(password, user.getPassword())) {
             throw new IllegalArgumentException("Your current password is not correct.");
         }
         attemptLimiter.succeeded(attemptKey(user));

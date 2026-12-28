@@ -6,7 +6,8 @@ import { Logo } from '@/components/Logo';
 import { Busy, ErrorNote, Field } from '@/components/ui';
 import { account } from '@/lib/api';
 
-const Frame: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+/** The narrow page around sign-in steps */
+export const AuthFrame: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-6 px-4 py-12">
     <Link href="/" className="w-fit text-ink">
       <Logo />
@@ -48,16 +49,16 @@ export function ForgotPassword() {
   const { state, error, submit } = useSubmit(() => account.forgotPassword(email.trim()));
   if (state === 'done') {
     return (
-      <Frame title="Check your email">
+      <AuthFrame title="Check your email">
         <p role="status">
           If {email.trim()} has an account, a link to set a new password is on its way. It works for 30 minutes. Look in the spam folder
           too.
         </p>
-      </Frame>
+      </AuthFrame>
     );
   }
   return (
-    <Frame title="Set a new password">
+    <AuthFrame title="Set a new password">
       <form onSubmit={submit} className="space-y-4">
         <ErrorNote message={error} />
         <Field label="Email" htmlFor="email" hint="We send you a link to choose a new one. An account made with a mobile number has no email, so it cannot be reset here.">
@@ -69,7 +70,7 @@ export function ForgotPassword() {
           </Busy>
         </button>
       </form>
-    </Frame>
+    </AuthFrame>
   );
 }
 
@@ -86,21 +87,21 @@ export function ResetPassword() {
 
   if (state === 'done') {
     return (
-      <Frame title="Password changed">
+      <AuthFrame title="Password changed">
         <p role="status">You can sign in with your new password now.</p>
-      </Frame>
+      </AuthFrame>
     );
   }
   if (token === '') {
     return (
-      <Frame title="This link is incomplete">
+      <AuthFrame title="This link is incomplete">
         <p>Open it from the email again, or get a new one.</p>
         <NewLink />
-      </Frame>
+      </AuthFrame>
     );
   }
   return (
-    <Frame title="Choose a new password">
+    <AuthFrame title="Choose a new password">
       <form onSubmit={submit} className="space-y-4">
         <ErrorNote message={error} />
         <Field label="New password" htmlFor="password" hint="At least 8 characters">
@@ -113,6 +114,6 @@ export function ResetPassword() {
         </button>
       </form>
       {error && <NewLink />}
-    </Frame>
+    </AuthFrame>
   );
 }

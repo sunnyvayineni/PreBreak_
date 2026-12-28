@@ -76,6 +76,7 @@ public class PasswordResetService {
     public void reset(String token, String newPassword) {
         User user = verify(token);
         user.setPassword(encoder.encode(newPassword));
+        user.setAuthProvider("LOCAL"); // an account made with Google has a password from now on
         users.save(user);
         limiter.succeeded(AuthService.attemptKey(user));
     }
