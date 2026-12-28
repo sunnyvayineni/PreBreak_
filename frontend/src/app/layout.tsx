@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/schibsted-grotesk/index.css';
+import '@fontsource-variable/exo-2/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
 import '@xyflow/react/dist/style.css';
 import './globals.css';

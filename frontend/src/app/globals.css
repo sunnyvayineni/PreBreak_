@@ -58,7 +58,8 @@
   h2,
   h3 {
     @apply text-ink;
-    letter-spacing: -0.018em;
+    @apply font-display;
+    letter-spacing: -0.005em;
     text-wrap: balance;
   }
   :focus-visible {
