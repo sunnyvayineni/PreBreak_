@@ -1,6 +1,7 @@
 package com.devpilot.auth.controller;
 
 import com.devpilot.auth.dto.AuthDTOs.*;
+import com.devpilot.auth.security.TooManyAttemptsException;
 import com.devpilot.auth.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +39,8 @@ public class AuthController {
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(401).body(Map.of("error", e.getMessage()));
+        } catch (TooManyAttemptsException e) {
+            throw e; // answered with 429 by ApiExceptionHandler
         } catch (Exception e) {
             return ResponseEntity.status(401).body(Map.of("error", "The email, mobile number or password is not correct."));
         }

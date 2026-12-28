@@ -6,6 +6,7 @@ import com.devpilot.auth.model.User;
 import com.devpilot.auth.repository.UserRepository;
 import com.devpilot.auth.security.CustomUserDetails;
 import com.devpilot.auth.security.JwtTokenProvider;
+import com.devpilot.auth.security.PasswordAttemptLimiter;
 import com.devpilot.project.repository.ProjectRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -28,17 +29,20 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider tokenProvider;
+    private final PasswordAttemptLimiter attemptLimiter;
 
     public AuthService(UserRepository userRepository,
                        ProjectRepository projectRepository,
                        PasswordEncoder passwordEncoder,
                        AuthenticationManager authenticationManager,
-                       JwtTokenProvider tokenProvider) {
+                       JwtTokenProvider tokenProvider,
+                       PasswordAttemptLimiter attemptLimiter) {
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.tokenProvider = tokenProvider;
+        this.attemptLimiter = attemptLimiter;
     }
 
     /** "+91 98765-43210" and "+919876543210" are the same number; blank means no number. */
@@ -112,14 +116,21 @@ public class AuthService {
         }
 
         // Find user by either email or mobile number
-        User user = userRepository.findByEmail(identifier.toLowerCase())
+        Optional<User> found = userRepository.findByEmail(identifier.toLowerCase())
                 .or(() -> userRepository.findByPhoneNumber(identifier))
-                .or(() -> Optional.ofNullable(normalizePhone(identifier)).flatMap(userRepository::findByPhoneNumber))
-                .orElseThrow(() -> new IllegalArgumentException("The email, mobile number or password is not correct."));
+                .or(() -> Optional.ofNullable(normalizePhone(identifier)).flatMap(userRepository::findByPhoneNumber));
+
+        // Unknown names are limited too, so the pause does not reveal which accounts exist
+        String account = found.map(AuthService::attemptKey)
+                .orElseGet(() -> "unknown:" + identifier.toLowerCase().substring(0, Math.min(identifier.length(), 100)));
+        attemptLimiter.check(account);
+
+        User user = found.orElseThrow(() -> new IllegalArgumentException("The email, mobile number or password is not correct."));
 
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(user.getEmail(), request.getPassword())
         );
+        attemptLimiter.succeeded(account);
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
         String accessToken = tokenProvider.generateAccessToken(authentication);
@@ -159,8 +170,18 @@ public class AuthService {
     }
 
     private User verified(String email, String password) {
-        return userRepository.findByEmail(email)
-                .filter(user -> passwordEncoder.matches(password, user.getPassword()))
-                .orElseThrow(() -> new IllegalArgumentException("Your current password is not correct."));
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Account not found. Please sign in again."));
+        attemptLimiter.check(attemptKey(user));
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new IllegalArgumentException("Your current password is not correct.");
+        }
+        attemptLimiter.succeeded(attemptKey(user));
+        return user;
+    }
+
+    /** The same for email, mobile number and Settings, so switching between them gives no extra guesses. */
+    private static String attemptKey(User user) {
+        return "user:" + user.getId();
     }
 }

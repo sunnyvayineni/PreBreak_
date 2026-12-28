@@ -29,6 +29,7 @@ The browser only talks to Next.js, which passes `/api/backend/*` to Spring Boot 
 - Imported code is parsed and never run.
 - Archives are limited to 100 MB and 5,000 files, and paths that leave the project folder are refused.
 - Passwords are hashed with BCrypt.
+- Five wrong passwords in a row pause sign-in for that account for 15 minutes. Change this under `app.auth` in `backend/src/main/resources/application.yml`. Counts are kept in memory, so a restart clears them. Someone who knows an email address can cause this pause on purpose.
 - AI and GitHub keys stay in the browser tab and are sent only with the requests that need them.
 
 ## Limits
