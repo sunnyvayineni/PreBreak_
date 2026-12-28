@@ -1,5 +1,5 @@
 """
-BugBefore on the command line and in CI. Compares two git revisions of a repository.
+FixBefore on the command line and in CI. Compares two git revisions of a repository.
 
     python cli.py --repo . --base origin/main --head HEAD
     python cli.py --base main --format json --fail-on review
@@ -64,7 +64,7 @@ def main() -> int:
             result = review_change(scan_project(old_dir, name), scan_project(new_dir, name),
                                    parse_diff(diff.decode("utf-8", errors="replace")))
     except (SystemExit2, FileNotFoundError, tarfile.TarError) as e:
-        print(f"BugBefore could not check this change: {e}", file=sys.stderr)
+        print(f"FixBefore could not check this change: {e}", file=sys.stderr)
         return 2
     report = to_markdown(result) if args.format == "markdown" else result.model_dump_json(indent=2)
     print(report)

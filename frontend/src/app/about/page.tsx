@@ -5,7 +5,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 
 export const metadata: Metadata = {
   title: 'About',
-  description: 'What BugBefore is for, how to use it step by step, and how it finds what a change will break.',
+  description: 'What FixBefore is for, how to use it step by step, and how it finds what a change will break.',
 };
 
 const SECTIONS = [
@@ -27,7 +27,7 @@ const STEPS = [
   },
   {
     title: 'Import your own code',
-    text: 'Sign in, then upload a ZIP or paste the address of a GitHub repository. BugBefore scans it and opens the overview.',
+    text: 'Sign in, then upload a ZIP or paste the address of a GitHub repository. FixBefore scans it and opens the overview.',
     href: '/dashboard/projects',
     action: 'Add a project',
   },
@@ -70,12 +70,12 @@ const CHAIN = [
 const STAGES = [
   {
     title: 'It reads',
-    text: 'BugBefore goes through every file and notes the classes, functions, endpoints, screens and tests in it. The code is never run.',
+    text: 'FixBefore goes through every file and notes the classes, functions, endpoints, screens and tests in it. The code is never run.',
   },
   { title: 'It connects', text: 'It works out which part uses which, and stores that as a map of your whole project.' },
   {
     title: 'It follows',
-    text: 'You choose what to change. BugBefore walks the map backwards from there, to everything that depends on it.',
+    text: 'You choose what to change. FixBefore walks the map backwards from there, to everything that depends on it.',
   },
   { title: 'It reports', text: 'It rates the risk and lists what can break, and which tests cover it.' },
 ];
@@ -110,7 +110,7 @@ export default function AboutPage() {
               See what a change will break before you make it
             </h1>
             <p className="mt-5 max-w-2xl text-lg">
-              BugBefore reads the code of a project and shows what depends on what. This page explains why that helps, how to use it and what
+              FixBefore reads the code of a project and shows what depends on what. This page explains why that helps, how to use it and what
               happens behind the screen.
             </p>
           </div>
@@ -138,7 +138,7 @@ export default function AboutPage() {
                     working. Often nobody notices until a customer does.
                   </p>
                   <p>
-                    BugBefore answers one question before that happens:{' '}
+                    FixBefore answers one question before that happens:{' '}
                     <strong className="text-ink">if I change this, what else can break?</strong>
                   </p>
                   <p>
@@ -248,7 +248,7 @@ export default function AboutPage() {
               <Section index={5}>
                 <div className="mt-4 max-w-2xl space-y-4">
                   <p>
-                    BugBefore only knows what is written in the code you import. It misses calls that are put together while the program
+                    FixBefore only knows what is written in the code you import. It misses calls that are put together while the program
                     runs, and apps kept in other repositories.
                   </p>
                   <p>So “nothing found” is a strong hint and not a promise. Keep running your tests.</p>

@@ -37,7 +37,7 @@ export function GoogleReturn() {
     return (
       <AuthFrame title="Connect Google">
         <p className="break-words">
-          {connect.email} already has a BugBefore account. Enter its password once. After that you can sign in either way.
+          {connect.email} already has a FixBefore account. Enter its password once. After that you can sign in either way.
         </p>
         <form
           onSubmit={async (e) => {
@@ -56,7 +56,7 @@ export function GoogleReturn() {
         >
           <ErrorNote message={error} />
           <input type="hidden" autoComplete="username" value={connect.email} readOnly />
-          <Field label="BugBefore password" htmlFor="password">
+          <Field label="FixBefore password" htmlFor="password">
             <input
               id="password"
               type="password"

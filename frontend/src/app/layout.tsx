@@ -6,7 +6,7 @@ import './globals.css';
 import { ClickSound } from '@/components/Sound';
 
 export const metadata: Metadata = {
-  title: { default: 'BugBefore: know what breaks before you push', template: '%s | BugBefore' },
+  title: { default: 'FixBefore: know what breaks before you push', template: '%s | FixBefore' },
   description:
     'See every screen, endpoint and test that depends on the code you are about to change. For Java, TypeScript and Python.',
   icons: { icon: '/icon.svg' },

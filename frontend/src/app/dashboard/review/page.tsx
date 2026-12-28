@@ -199,7 +199,7 @@ export default function ReviewPage() {
 
       <HowItWorks>
         <p>
-          BugBefore applies the change to a copy of your project and compares both versions. It looks for removed or renamed endpoints,
+          FixBefore applies the change to a copy of your project and compares both versions. It looks for removed or renamed endpoints,
           fields that clients rely on, calls that no longer fit a new signature, and problems that were not there before.
         </p>
         <p>

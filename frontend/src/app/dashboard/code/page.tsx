@@ -187,7 +187,7 @@ function Code({ analysis, slug }: { analysis: ProjectAnalysis; slug: string }) {
 
 export default function CodePage() {
   return (
-    <Page title="Code and problems" lead="Every problem BugBefore found, on the line where it is, with a way to fix it.">
+    <Page title="Code and problems" lead="Every problem FixBefore found, on the line where it is, with a way to fix it.">
       <WithAnalysis>{(analysis, project) => <Code analysis={analysis} slug={project.slug} />}</WithAnalysis>
     </Page>
   );
