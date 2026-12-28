@@ -57,7 +57,15 @@ export function GoogleReturn() {
           <ErrorNote message={error} />
           <input type="hidden" autoComplete="username" value={connect.email} readOnly />
           <Field label="PreBreak password" htmlFor="password">
-            <input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="input"
+            />
           </Field>
           <button type="submit" disabled={busy} className="btn-main w-full !py-2.5">
             <Busy on={busy} label="Connecting">

@@ -20,7 +20,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const isNew = mode === 'signup';
 
   useEffect(() => {
-    account.options().then(setOptions).catch(() => undefined);
+    account
+      .options()
+      .then(setOptions)
+      .catch(() => undefined);
   }, []);
 
   const submit = async (e: React.FormEvent) => {
@@ -65,11 +68,30 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         <ErrorNote message={error} />
         {isNew && (
           <Field label="Name" htmlFor="name">
-            <input id="name" required autoComplete="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className="input" />
+            <input
+              id="name"
+              required
+              autoComplete="name"
+              maxLength={100}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="input"
+            />
           </Field>
         )}
-        <Field label="Email or mobile number" htmlFor="identifier" hint={isNew ? 'For a mobile number, include the country code: +91 98765 43210' : undefined}>
-          <input id="identifier" required autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className="input" />
+        <Field
+          label="Email or mobile number"
+          htmlFor="identifier"
+          hint={isNew ? 'For a mobile number, include the country code: +91 98765 43210' : undefined}
+        >
+          <input
+            id="identifier"
+            required
+            autoComplete="username"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            className="input"
+          />
         </Field>
         <Field label="Password" htmlFor="password" hint={isNew ? 'At least 8 characters' : undefined}>
           <div className="relative">
@@ -83,7 +105,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               onChange={(e) => setPassword(e.target.value)}
               className="input !pr-16"
             />
-            <button type="button" onClick={() => setVisible(!visible)} aria-pressed={visible} aria-label="Show password" className="absolute inset-y-0 right-0 px-3 text-sm font-semibold text-accent">
+            <button
+              type="button"
+              onClick={() => setVisible(!visible)}
+              aria-pressed={visible}
+              aria-label="Show password"
+              className="absolute inset-y-0 right-0 px-3 text-sm font-semibold text-accent"
+            >
               {visible ? 'Hide' : 'Show'}
             </button>
           </div>

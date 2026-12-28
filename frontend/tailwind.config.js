@@ -12,8 +12,7 @@ module.exports = {
           (name) => [name, token(name)]
         )
       ),
-      // Nearly square, on purpose
-      borderRadius: { DEFAULT: '3px', md: '3px', lg: '3px', xl: '4px', '2xl': '4px' },
+      borderRadius: { DEFAULT: '5px', md: '6px', lg: '8px', xl: '12px', '2xl': '12px' },
       fontFamily: {
         sans: ['"Schibsted Grotesk Variable"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono Variable"', 'ui-monospace', 'monospace'],

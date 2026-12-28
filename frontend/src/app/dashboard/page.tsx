@@ -2,19 +2,20 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Database, GitPullRequest, PlugZap, Zap } from 'lucide-react';
 import { codeLink, impactLink, Page, Severity } from '@/components/ui';
 import { WithAnalysis } from '@/components/WithAnalysis';
 import { nameOf, mostUsed } from '@/lib/graph';
 import { useProject } from '@/lib/project';
 
 const STARTS = [
-  { href: '/dashboard/impact', title: 'I want to edit some code', text: 'See what depends on it first' },
-  { href: '/dashboard/review', title: 'I have a pull request', text: 'Find out if it breaks anything' },
-  { href: '/dashboard/api', title: 'I have a new API version', text: 'Check the clients still work' },
-  { href: '/dashboard/database', title: 'I have a SQL migration', text: 'Check it is safe to run' },
+  { href: '/dashboard/impact', icon: Zap, title: 'I want to edit some code', text: 'See what depends on it first' },
+  { href: '/dashboard/review', icon: GitPullRequest, title: 'I have a pull request', text: 'Find out if it breaks anything' },
+  { href: '/dashboard/api', icon: PlugZap, title: 'I have a new API version', text: 'Check the clients still work' },
+  { href: '/dashboard/database', icon: Database, title: 'I have a SQL migration', text: 'Check it is safe to run' },
 ];
 
-const tone = (score: number) => (score >= 80 ? 'text-ink' : score >= 50 ? 'text-warn' : 'text-crack');
+const tone = (score: number) => (score >= 80 ? 'bg-accent' : score >= 50 ? 'bg-marker' : 'bg-crack');
 const ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
 export default function OverviewPage() {
@@ -33,14 +34,15 @@ export default function OverviewPage() {
         <h2 id="start" className="text-lg font-bold">
           What are you about to do?
         </h2>
-        <ul className="mt-3 grid gap-x-10 border-t border-ink sm:grid-cols-2">
-          {STARTS.map(({ href, title, text }) => (
-            <li key={href} className="border-b border-line">
-              <Link href={href} className="group flex flex-wrap items-baseline gap-x-3 py-3">
-                <span className="font-semibold text-ink underline decoration-faint underline-offset-4 group-hover:decoration-ink group-hover:decoration-2">
-                  {title}
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {STARTS.map(({ href, icon: Icon, title, text }) => (
+            <li key={href}>
+              <Link href={href} className="panel flex h-full gap-3 p-4 transition-colors hover:border-accent">
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-accent" strokeWidth={1.75} aria-hidden />
+                <span>
+                  <span className="block font-semibold leading-snug text-ink">{title}</span>
+                  <span className="mt-0.5 block text-sm text-faint">{text}</span>
                 </span>
-                <span className="text-sm text-faint">{text}</span>
               </Link>
             </li>
           ))}
@@ -70,9 +72,9 @@ export default function OverviewPage() {
             { name: 'Performance', value: health.performance, hint: 'Database queries inside loops' },
           ];
           return (
-            <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-              <div className="min-w-0 space-y-10">
-                <section className="min-w-0" aria-labelledby="problems">
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+              <div className="min-w-0 space-y-6">
+                <section className="panel min-w-0 p-5 sm:p-6" aria-labelledby="problems">
                   <div className="flex items-baseline justify-between gap-4">
                     <h2 id="problems" className="text-lg font-bold">
                       {problems.length === 0
@@ -85,7 +87,7 @@ export default function OverviewPage() {
                       </Link>
                     )}
                   </div>
-                  <ul className="mt-3 divide-y divide-line border-y border-line">
+                  <ul className="mt-3 divide-y divide-line">
                     {problems.slice(0, 6).map((f) => (
                       <li key={f.id}>
                         <Link
@@ -106,7 +108,7 @@ export default function OverviewPage() {
                     ))}
                   </ul>
                 </section>
-                <section aria-labelledby="popular">
+                <section className="panel p-5 sm:p-6" aria-labelledby="popular">
                   <h2 id="popular" className="text-lg font-bold">
                     Change these with care
                   </h2>
@@ -126,19 +128,22 @@ export default function OverviewPage() {
                   </div>
                 </section>
               </div>
-              <section aria-labelledby="health">
+              <section className="panel p-5 sm:p-6" aria-labelledby="health">
                 <h2 id="health" className="flex items-baseline justify-between text-lg font-bold">
                   Health
                   <span className="tabular-nums">{health.overall_score} of 100</span>
                 </h2>
-                <ul className="mt-3 divide-y divide-line border-y border-line">
+                <ul className="mt-3 divide-y divide-line">
                   {scores.map((s) => (
-                    <li key={s.name} className="flex justify-between gap-4 py-2.5">
-                      <span>
-                        <span className="block font-semibold text-ink">{s.name}</span>
-                        <span className="block text-sm text-faint">{s.hint}</span>
+                    <li key={s.name} className="py-3">
+                      <span className="flex justify-between font-semibold text-ink">
+                        {s.name}
+                        <span className="tabular-nums">{s.value}</span>
                       </span>
-                      <span className={`font-semibold tabular-nums ${tone(s.value)}`}>{s.value}</span>
+                      <span aria-hidden className="mt-1.5 block h-2 overflow-hidden rounded-full bg-sunken">
+                        <span className={`block h-full rounded-full ${tone(s.value)}`} style={{ width: `${s.value}%` }} />
+                      </span>
+                      <span className="mt-1 block text-sm text-faint">{s.hint}</span>
                     </li>
                   ))}
                 </ul>

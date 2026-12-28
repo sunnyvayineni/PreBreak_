@@ -2,18 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Like a code review on paper: black on white, a yellow marker for what you change, red for what breaks. */
+/* Petrol for the product, a yellow marker for what you change, red for what breaks. */
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --page: 255 255 255;
+  --page: 244 247 247;
   --sheet: 255 255 255;
-  --sunken: 241 242 243;
-  --line: 214 217 221;
-  --ink: 23 25 29;
-  --body: 63 67 74;
-  --faint: 98 103 111;
-  --accent: 23 25 29;
+  --sunken: 232 238 238;
+  --line: 210 220 221;
+  --ink: 18 34 39;
+  --body: 59 76 82;
+  --faint: 86 102 108;
+  --accent: 11 84 98;
   --on-accent: 255 255 255;
   --marker: 255 217 59;
   --on-marker: 23 25 29;
@@ -21,27 +21,27 @@
   --crack: 194 32 32;
   --warn: 143 80 0;
   --safe: 24 110 62;
-  --night: 23 25 29;
+  --night: 12 46 55;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --page: 27 29 33;
-  --sheet: 27 29 33;
-  --sunken: 43 46 52;
-  --line: 66 70 77;
-  --ink: 240 240 238;
-  --body: 203 205 209;
-  --faint: 160 164 171;
-  --accent: 240 240 238;
-  --on-accent: 27 29 33;
+  --page: 16 28 32;
+  --sheet: 23 38 43;
+  --sunken: 35 54 60;
+  --line: 52 74 81;
+  --ink: 236 243 243;
+  --body: 192 206 209;
+  --faint: 147 166 171;
+  --accent: 112 205 214;
+  --on-accent: 10 34 40;
   --marker: 255 217 59;
   --on-marker: 23 25 29;
   --current: 134 178 245;
   --crack: 255 129 121;
   --warn: 240 184 96;
   --safe: 118 206 150;
-  --night: 17 18 21;
+  --night: 10 32 38;
 }
 
 @layer base {
@@ -72,22 +72,23 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-main {
     @apply btn bg-accent text-on-accent hover:bg-accent/85;
   }
   .btn-quiet {
-    @apply btn border border-line bg-sheet text-ink hover:border-ink;
+    @apply btn border border-line bg-sheet text-ink hover:border-accent hover:text-accent;
   }
   .link {
-    @apply font-medium text-ink underline decoration-faint decoration-1 underline-offset-4 hover:decoration-ink hover:decoration-2;
+    @apply font-semibold text-accent underline-offset-4 hover:underline;
   }
   .input {
-    @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink placeholder:text-faint transition-colors hover:border-faint;
+    @apply w-full rounded-lg border border-line bg-sheet px-3 py-2 text-sm text-ink placeholder:text-faint transition-colors hover:border-faint;
   }
   .panel {
-    @apply rounded border border-line bg-sheet;
+    @apply rounded-xl border border-line bg-sheet;
+    box-shadow: 0 1px 2px rgb(12 46 55 / 0.05), 0 6px 16px -8px rgb(12 46 55 / 0.12);
   }
 }
 
@@ -95,6 +96,19 @@
 .marker {
   color: rgb(var(--on-marker));
   background: rgb(var(--marker));
+}
+/* Quiet buttons on the petrol areas */
+.on-night .btn-quiet {
+  color: white;
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.28);
+}
+.on-night .btn-quiet:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.bg-night :focus-visible,
+.on-night :focus-visible {
+  outline-color: rgb(var(--marker));
 }
 /* The red wave an editor draws under a mistake */
 .squiggle {
@@ -156,14 +170,14 @@
   :root,
   [data-theme] {
     color-scheme: light;
-    --page: 255 255 255;
+    --page: 244 247 247;
     --sheet: 255 255 255;
-    --sunken: 241 242 243;
-    --line: 214 217 221;
-    --ink: 23 25 29;
-    --body: 63 67 74;
-    --faint: 98 103 111;
-    --accent: 23 25 29;
+    --sunken: 232 238 238;
+    --line: 210 220 221;
+    --ink: 18 34 39;
+    --body: 59 76 82;
+    --faint: 86 102 108;
+    --accent: 11 84 98;
     --on-accent: 255 255 255;
     --marker: 255 217 59;
     --on-marker: 23 25 29;
@@ -171,7 +185,7 @@
     --crack: 194 32 32;
     --warn: 143 80 0;
     --safe: 24 110 62;
-    --night: 23 25 29;
+    --night: 12 46 55;
   }
   .no-print {
     display: none !important;

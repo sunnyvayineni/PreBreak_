@@ -58,8 +58,20 @@ export function ForgotPassword() {
     <AuthFrame title="Set a new password">
       <form onSubmit={submit} className="space-y-4">
         <ErrorNote message={error} />
-        <Field label="Email" htmlFor="email" hint="We send you a link to choose a new one. An account made with a mobile number has no email, so it cannot be reset here.">
-          <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" />
+        <Field
+          label="Email"
+          htmlFor="email"
+          hint="We send you a link to choose a new one. An account made with a mobile number has no email, so it cannot be reset here."
+        >
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="input"
+          />
         </Field>
         <button type="submit" disabled={state === 'busy'} className="btn-main w-full !py-2.5">
           <Busy on={state === 'busy'} label="Sending">
@@ -102,7 +114,16 @@ export function ResetPassword() {
       <form onSubmit={submit} className="space-y-4">
         <ErrorNote message={error} />
         <Field label="New password" htmlFor="password" hint="At least 8 characters">
-          <input id="password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
+          <input
+            id="password"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="input"
+          />
         </Field>
         <button type="submit" disabled={state === 'busy'} className="btn-main w-full !py-2.5">
           <Busy on={state === 'busy'} label="Saving">

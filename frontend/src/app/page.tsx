@@ -1,30 +1,36 @@
 import React from 'react';
 import Link from 'next/link';
+import { Database, GitPullRequest, PlugZap, Zap } from 'lucide-react';
 import { HeroMap } from '@/components/HeroMap';
 import { Logo } from '@/components/Logo';
+import { ReviewExample } from '@/components/ReviewExample';
 import { SoundButton } from '@/components/Sound';
 import { ThemeButton } from '@/components/ThemeButton';
 
 const CHECKS = [
   {
+    icon: Zap,
     question: 'What uses this function?',
     answer: 'Pick a class, function or endpoint. You see everything that leads to it, up to the button a customer clicks.',
     href: '/dashboard/impact',
     action: 'Check a component',
   },
   {
+    icon: GitPullRequest,
     question: 'Can I merge this pull request?',
     answer: 'Paste the diff or its GitHub link. You see the lines that no longer fit and the tests worth running.',
     href: '/dashboard/review',
     action: 'Review a change',
   },
   {
+    icon: PlugZap,
     question: 'Will our apps survive the new API?',
     answer: 'Compare two versions field by field: what was removed, renamed or made required, and who calls it.',
     href: '/dashboard/api',
     action: 'Compare versions',
   },
   {
+    icon: Database,
     question: 'Is this migration safe to run?',
     answer: 'Find deleted data, locked tables and columns your code still reads, before the SQL reaches a database.',
     href: '/dashboard/database',
@@ -32,90 +38,58 @@ const CHECKS = [
   },
 ];
 
-const Line: React.FC<{ n: number; children: React.ReactNode; kind?: 'old' | 'new' | 'bad' }> = ({ n, children, kind }) => (
-  <span className={`flex ${kind === 'old' ? 'text-body' : ''} ${kind === 'bad' ? 'bg-crack/[0.07]' : ''}`}>
-    <span aria-hidden className="w-11 shrink-0 select-none pr-4 text-right text-faint">
-      {n}
-    </span>
-    <span aria-hidden className="w-4 shrink-0 select-none text-faint">
-      {kind === 'old' ? '-' : kind === 'new' ? '+' : ''}
-    </span>
-    <span className="whitespace-pre pr-5">{children}</span>
-  </span>
-);
-
-/** A real review of the demo shop: the edit in one file, and the line it breaks in another. */
-const Marked = () => (
-  <figure className="min-w-0 border border-line bg-sheet">
-    <div role="region" tabIndex={0} aria-label="Example: a change and the line it breaks" className="overflow-x-auto py-4 font-mono text-[13px] leading-7 text-ink">
-      <p className="px-5 pb-1 font-sans text-sm text-faint">You change OrderService.java</p>
-      <Line n={62} kind="old">
-        public Order getOrderById(Long orderId) {'{'}
-      </Line>
-      <Line n={62} kind="new">
-        public Order getOrderById(Long orderId<mark className="marker px-0.5">, Long userId</mark>) {'{'}
-      </Line>
-      <Line n={63}>{'    return orderRepository.findById(orderId).orElse(null);'}</Line>
-      <p className="mt-4 border-t border-line px-5 pb-1 pt-4 font-sans text-sm text-faint">This breaks in OrderController.java</p>
-      <Line n={32}>public ResponseEntity&lt;Order&gt; getOrder(@PathVariable Long orderId) {'{'}</Line>
-      <Line n={33} kind="bad">
-        {'    Order order = '}
-        <span className="squiggle">orderService.getOrderById(orderId)</span>;
-      </Line>
-    </div>
-    <figcaption className="border-t border-line px-5 py-3.5 text-sm">
-      Line 33 still passes one value where two are needed now. Two endpoints and the checkout button are affected, and{' '}
-      <span className="whitespace-nowrap">OrderServiceTest</span> covers the change.
-    </figcaption>
-  </figure>
-);
-
 export default function LandingPage() {
   return (
     <div className="min-h-screen">
-      <header className="border-b border-line">
-        <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3 sm:px-8">
-          <Logo className="text-ink" />
-          <nav aria-label="Main" className="ml-4 hidden gap-6 text-sm sm:flex">
-            <Link href="/dashboard" className="text-ink hover:underline">
+      {/* The petrol band ends halfway down the example, which stands on the edge of it */}
+      <div className="bg-night text-[#C4D6D9]">
+        <header className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-4 sm:px-8">
+          <Logo className="text-white" />
+          <nav aria-label="Main" className="ml-4 hidden gap-6 text-[15px] text-white sm:flex">
+            <Link href="/dashboard" className="hover:underline hover:underline-offset-4">
               Demo
             </Link>
-            <Link href="/about" className="text-ink hover:underline">
+            <Link href="/about" className="hover:underline hover:underline-offset-4">
               About
             </Link>
           </nav>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="on-night ml-auto flex items-center gap-2">
             <SoundButton />
             <ThemeButton />
-            <Link href="/login" className="btn-quiet ml-2">
+            <Link href="/login" className="btn-quiet">
               Sign in
             </Link>
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-x-14 gap-y-10 px-4 py-12 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div>
-            <h1 className="text-[clamp(2.5rem,5.2vw,3.75rem)] font-bold leading-[1.04]">Know what breaks before you push</h1>
-            <p className="mt-5 max-w-md text-lg leading-relaxed">
-              You edit one function, and something three folders away stops working. PreBreak reads your code and shows you that line
-              first.
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link href="/dashboard" className="btn-main !px-5 !py-3 !text-base">
-                Try the demo
-              </Link>
-              <Link href="/signup" className="link">
-                Use your own code
-              </Link>
+        <section className="relative">
+          <div aria-hidden className="absolute inset-x-0 top-0 h-[calc(100%-9rem)] bg-night lg:h-[calc(100%-5rem)]" />
+          <div className="relative mx-auto grid max-w-6xl items-end gap-x-14 gap-y-10 px-4 pb-4 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div className="text-[#C4D6D9] lg:pb-20">
+              <h1 className="text-[clamp(2.6rem,5.4vw,4rem)] font-bold leading-[1.03] !text-white">Know what breaks before you push</h1>
+              <p className="mt-5 max-w-md text-lg leading-relaxed">
+                You edit one function, and something three folders away stops working. PreBreak reads your code and shows you that line
+                first.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link href="/dashboard" className="btn-main marker !px-5 !py-3 !text-base hover:!bg-[#FFE36B]">
+                  Try the demo
+                </Link>
+                <span className="on-night">
+                  <Link href="/signup" className="btn-quiet !px-5 !py-3 !text-base">
+                    Use your own code
+                  </Link>
+                </span>
+              </div>
+              <p className="mt-4 text-sm">The demo needs no account.</p>
             </div>
-            <p className="mt-4 text-sm text-faint">The demo needs no account.</p>
+            <ReviewExample />
           </div>
-          <Marked />
         </section>
 
-        <section className="border-t border-line">
+        <section>
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-20">
             <h2 className="text-3xl font-bold">Follow a change through a whole shop</h2>
             <p className="mt-3 max-w-xl">
@@ -126,34 +100,43 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="border-t border-line">
+        <section className="border-y border-line bg-sheet">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-20">
             <h2 className="text-3xl font-bold">Before a change, people ask</h2>
-            <ul className="mt-8 border-t border-ink">
-              {CHECKS.map((c) => (
-                <li key={c.question} className="grid gap-x-10 gap-y-1.5 border-b border-line py-5 md:grid-cols-[17rem_1fr_9rem]">
-                  <h3 className="text-lg font-bold leading-snug">{c.question}</h3>
-                  <p className="max-w-xl">{c.answer}</p>
-                  <Link href={c.href} className="link w-fit self-start md:justify-self-end">
-                    {c.action}
-                  </Link>
+            <ul className="mt-9 grid gap-x-14 gap-y-10 md:grid-cols-2">
+              {CHECKS.map(({ icon: Icon, ...c }) => (
+                <li key={c.question} className="flex gap-4">
+                  <Icon className="mt-0.5 h-6 w-6 shrink-0 text-accent" strokeWidth={1.75} aria-hidden />
+                  <div>
+                    <h3 className="text-xl font-bold leading-snug">{c.question}</h3>
+                    <p className="mt-1.5 max-w-md">{c.answer}</p>
+                    <Link href={c.href} className="link mt-2 inline-block">
+                      {c.action}
+                    </Link>
+                  </div>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        <section className="border-t border-line">
+        <section>
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
             <div className="max-w-md space-y-4">
               <h2 className="text-3xl font-bold">It also runs without the website</h2>
               <p>
-                Run the same check in your terminal, or on every pull request with GitHub Actions. When a change breaks something, the
-                build fails and tells you the line.
+                Run the same check in your terminal, or on every pull request with GitHub Actions. When a change breaks something, the build
+                fails and tells you the line.
               </p>
-              <p>It reads Java with Spring, TypeScript and JavaScript with React, Next.js and Express, and Python with FastAPI and Flask.</p>
+              <p>
+                It reads Java with Spring, TypeScript and JavaScript with React, Next.js and Express, and Python with FastAPI and Flask.
+              </p>
             </div>
-            <pre tabIndex={0} aria-label="Example report in the terminal" className="overflow-x-auto bg-night p-6 font-mono text-[13px] leading-relaxed text-[#E4E5E7]">
+            <pre
+              tabIndex={0}
+              aria-label="Example report in the terminal"
+              className="overflow-x-auto rounded-xl bg-night p-6 font-mono text-[13px] leading-relaxed text-[#E4E5E7]"
+            >
               <span className="text-[#A3A7AE]">$ python cli.py --base origin/main</span>
               {`
 
@@ -161,8 +144,7 @@ Breaking changes
 Impact risk 85/100
 
 `}
-              <span className="text-[#FF8F86]">OrderController.java:33 uses getOrderById,
-which does not match its new signature</span>
+              <span className="text-[#FF8F86]">{'OrderController.java:33 uses getOrderById,\nwhich does not match its new signature'}</span>
               {`
 
 Endpoints affected  GET  /api/v1/orders/{orderId}
@@ -177,8 +159,8 @@ Tests to run        OrderServiceTest`}
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-20">
             <h2 className="text-3xl font-bold">Where it can be wrong</h2>
             <p className="mt-3 max-w-2xl">
-              PreBreak reads code and never runs it. It cannot see calls made through reflection, dynamic imports or another repository. If it
-              finds nothing, that is a good sign and not a promise, so keep your tests.{' '}
+              PreBreak reads code and never runs it. It cannot see calls made through reflection, dynamic imports or another repository. If
+              it finds nothing, that is a good sign and not a promise, so keep your tests.{' '}
               <Link href="/about" className="link">
                 How it works
               </Link>

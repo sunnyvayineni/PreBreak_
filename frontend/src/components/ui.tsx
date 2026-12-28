@@ -100,13 +100,12 @@ export const Marked: React.FC<{ children: string }> = ({ children }) => (
         </code>
       ) : (
         <React.Fragment key={i}>{part}</React.Fragment>
-      )
+      ),
     )}
   </>
 );
 
-export const codeLink = (path: string, line?: number) =>
-  `/dashboard/code?file=${encodeURIComponent(path)}${line ? `&line=${line}` : ''}`;
+export const codeLink = (path: string, line?: number) => `/dashboard/code?file=${encodeURIComponent(path)}${line ? `&line=${line}` : ''}`;
 export const impactLink = (id: string) => `/dashboard/impact?component=${encodeURIComponent(id)}`;
 
 /** A titled list of components. Each one opens its own impact. */
