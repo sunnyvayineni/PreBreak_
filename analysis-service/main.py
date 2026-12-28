@@ -47,6 +47,8 @@ WORKSPACES_DIR = os.path.join(tempfile.gettempdir(), "devpilot_workspaces")
 DEMO_PROJECT_ID = "shopsphere-demo"
 MAX_ARCHIVE_FILES = 5_000
 MAX_ARCHIVE_BYTES = 100 * 1024 * 1024  # uncompressed
+MAX_PROJECTS = 20  # for each account
+MIN_FREE_DISK = 2 * 1024 * 1024 * 1024  # imports stop before the disk is full
 MAX_DIFF_BYTES = 5 * 1024 * 1024
 MAX_SOURCE_BYTES = 1024 * 1024
 
@@ -202,6 +204,12 @@ def import_archive(data: bytes, owner: str, name: str, description: str) -> Proj
     if slug == DEMO_PROJECT_ID:
         raise HTTPException(status_code=400, detail="That name belongs to the demo project. Please choose another.")
     folder = workspace(owner, slug)
+    home = os.path.dirname(folder)
+    if not os.path.isdir(folder) and os.path.isdir(home) and len([d for d in os.scandir(home) if d.is_dir()]) >= MAX_PROJECTS:
+        raise HTTPException(status_code=409, detail=f"You can keep {MAX_PROJECTS} projects. Delete one you no longer need first.")
+    os.makedirs(WORKSPACES_DIR, exist_ok=True)
+    if shutil.disk_usage(WORKSPACES_DIR).free < MIN_FREE_DISK:
+        raise HTTPException(status_code=507, detail="This server has no room for more projects right now.")
     extract(data, folder)
     with open(details_file(owner, slug), "w", encoding="utf-8") as f:
         json.dump({"slug": slug, "name": name, "description": description}, f)

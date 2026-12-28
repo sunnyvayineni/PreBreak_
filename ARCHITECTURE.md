@@ -27,7 +27,8 @@ The browser only talks to Next.js, which passes `/api/backend/*` to Spring Boot 
 ## Safety
 
 - Imported code is parsed and never run.
-- Archives are limited to 100 MB and 5,000 files, and paths that leave the project folder are refused.
+- Archives are limited to 100 MB and 5,000 files, and paths that leave the project folder are refused. An account can keep 20 projects.
+- Docker opens the ports to this computer only. `./start.sh share` publishes the website alone, through a Cloudflare tunnel.
 - Passwords are hashed with BCrypt.
 - Five wrong passwords in a row pause sign-in for that account for 15 minutes. Change this under `app.auth` in `backend/src/main/resources/application.yml`. Counts are kept in memory, so a restart clears them. Someone who knows an email address can cause this pause on purpose.
 - Password reset links are signed, work once and expire after 30 minutes. They are not stored. Existing sign-ins on other devices stay valid until they expire, at most 24 hours.

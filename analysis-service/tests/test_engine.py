@@ -304,3 +304,19 @@ def test_ai_failure_keeps_the_grounded_answer(client, monkeypatch):
 def test_flask_routes(tmp_path):
     _, nodes, _ = graph_of(tmp_path, {"app.py": "@app.route('/orders/<int:id>', methods=['DELETE'])\ndef drop(id):\n    pass\n"})
     assert "DELETE /orders/<int:id>" in {n.label for n in nodes.values()}
+
+
+def test_projects_are_limited_for_each_account(client, monkeypatch):
+    monkeypatch.setattr(main, "MAX_PROJECTS", 2)
+    code = make_zip({"a.py": "def f():\n    pass\n"})
+    assert [upload(client, code, name=n).status_code for n in ("one", "two", "three")] == [200, 200, 409]
+    assert upload(client, code, name="two").status_code == 200  # updating one is still possible
+    other = TestClient(main.app, headers=login("other@x.io"))
+    assert upload(other, code, name="three").status_code == 200
+    assert client.delete("/project/one").status_code == 200
+    assert upload(client, code, name="three").status_code == 200
+
+
+def test_imports_stop_before_the_disk_is_full(client, monkeypatch):
+    monkeypatch.setattr(main, "MIN_FREE_DISK", 10 ** 18)
+    assert upload(client, make_zip({"a.py": "x = 1\n"})).status_code == 507

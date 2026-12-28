@@ -85,6 +85,16 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for how they work together.
 
 The ShopSphere demo is open to everyone. Sign up to import your own projects; only your account can see them.
 
+### Share it with others
+
+```bash
+./start.sh share                     # prints a temporary public address, no account needed
+./start.sh share friend@example.com  # only this person can open it
+./start.sh unshare                   # takes it offline
+```
+
+The address comes from a free [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). It works while your computer is on, and changes every time. Without `share`, only your own computer can reach PreBreak.
+
 ### "Continue with Google"
 
 ```bash

@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-devpilot}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpilot_secure_pass_2026}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432" # only this computer
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -24,7 +24,7 @@ services:
     container_name: devpilot-analysis-service
     restart: unless-stopped
     ports:
-      - "${ANALYSIS_SERVICE_PORT:-8000}:8000"
+      - "127.0.0.1:${ANALYSIS_SERVICE_PORT:-8000}:8000"
     environment:
       - JWT_SECRET=${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
@@ -47,7 +47,7 @@ services:
       analysis-service:
         condition: service_started
     ports:
-      - "${BACKEND_PORT:-8080}:8080"
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-devpilot_db}
@@ -76,11 +76,16 @@ services:
       - backend
       - analysis-service
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
       BACKEND_API_URL: http://backend:8080/api
       ANALYSIS_SERVICE_URL: http://analysis-service:8000
+
+  # A temporary public address, started by ./start.sh share
+  share:
+    image: cloudflare/cloudflared:latest
+    profiles: ["share"]
 
 volumes:
   postgres_data:
