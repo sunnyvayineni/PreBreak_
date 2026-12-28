@@ -89,7 +89,7 @@ function Impact({ analysis, slug }: { analysis: ProjectAnalysis; slug: string })
               key={n.id}
               onClick={() => select(n.id)}
               aria-pressed={n.id === node.id}
-              className={`rounded-lg px-2.5 py-1 font-semibold ${n.id === node.id ? 'bg-crack text-white dark:text-night' : 'bg-sunken text-ink hover:bg-line'}`}
+              className={`rounded-lg px-2.5 py-1 font-semibold ${n.id === node.id ? 'bg-marker text-on-marker' : 'bg-sunken text-ink hover:bg-line'}`}
             >
               {nameOf(n)}
             </button>
@@ -159,7 +159,7 @@ function Impact({ analysis, slug }: { analysis: ProjectAnalysis; slug: string })
 
 export default function ImpactPage() {
   return (
-    <Page title="What breaks if I change this?" lead="Choose a component. Everything the cracks reach depends on it. Select any card to follow it from there.">
+    <Page title="What breaks if I change this?" lead="Choose a component. The red lines lead to everything that depends on it. Select any card to follow it from there.">
       <WithAnalysis>{(analysis, project) => <Impact analysis={analysis} slug={project.slug} />}</WithAnalysis>
       <HowItWorks>
         <p>

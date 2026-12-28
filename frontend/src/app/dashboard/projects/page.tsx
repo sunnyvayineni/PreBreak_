@@ -63,7 +63,7 @@ function Import() {
               setError(null);
             }}
             aria-pressed={source === s}
-            className={`rounded-md py-2 ${source === s ? 'bg-sheet text-ink shadow-sm' : 'text-body'}`}
+            className={`rounded-md py-2 ${source === s ? 'bg-sheet text-ink' : 'text-body'}`}
           >
             {s === 'file' ? 'From this computer' : 'From GitHub'}
           </button>

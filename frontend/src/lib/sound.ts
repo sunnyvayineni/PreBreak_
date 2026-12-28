@@ -19,8 +19,8 @@ export const setSound = (on: boolean) => {
   }
 };
 
-function tone(from: number, to: number, start: number, length: number, volume: number) {
-  const at = audio!.currentTime + start;
+function tone(from: number, to: number, length: number, volume: number) {
+  const at = audio!.currentTime;
   const wave = audio!.createOscillator();
   const level = audio!.createGain();
   wave.type = 'sine';
@@ -34,17 +34,16 @@ function tone(from: number, to: number, start: number, length: number, volume: n
   wave.stop(at + length);
 }
 
-/** A soft tap for most things, and two rising notes for the main action of a page. */
+/** A short tap, slightly deeper for the main action of a page. */
 export function playClick(kind: 'tap' | 'main') {
   if (!soundOn()) return;
   try {
     audio ??= new AudioContext();
     if (audio.state === 'suspended') void audio.resume();
     if (kind === 'main') {
-      tone(660, 680, 0, 0.09, 0.07);
-      tone(990, 1010, 0.055, 0.13, 0.06);
+      tone(620, 300, 0.07, 0.09);
     } else {
-      tone(1150, 720, 0, 0.05, 0.05);
+      tone(1000, 520, 0.045, 0.05);
     }
   } catch {
     // No sound is better than a broken button

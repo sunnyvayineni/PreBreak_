@@ -29,7 +29,7 @@ export function HeroMap() {
               onClick={() => setSelected(c.id)}
               aria-pressed={c.id === selected}
               className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
-                c.id === selected ? 'bg-crack text-white dark:text-night' : 'bg-sunken text-ink hover:bg-line'
+                c.id === selected ? 'bg-marker text-on-marker' : 'bg-sunken text-ink hover:bg-line'
               }`}
             >
               {nameOf(c)}

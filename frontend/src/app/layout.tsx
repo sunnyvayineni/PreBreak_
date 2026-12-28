@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import '@fontsource-variable/red-hat-display/index.css';
-import '@fontsource-variable/red-hat-text/index.css';
+import '@fontsource-variable/schibsted-grotesk/index.css';
 import '@fontsource-variable/jetbrains-mono/index.css';
 import '@xyflow/react/dist/style.css';
 import './globals.css';
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 // Runs before the first paint so the page never flashes in the wrong theme
-const THEME = `try{var t=localStorage.getItem('prebreak_theme');document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}`;
+const THEME = `try{var t=localStorage.getItem('prebreak_theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

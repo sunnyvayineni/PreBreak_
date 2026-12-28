@@ -2,7 +2,6 @@
 
 import React, { useMemo, useRef } from 'react';
 import {
-  Background,
   Controls,
   type Edge,
   type EdgeProps,
@@ -21,7 +20,7 @@ type CardNode = Node<{ node: GraphNode; look: Look; flow: 'right' | 'left' }, 'c
 type CrackEdge = Edge<{ delay: number; tone: 'crack' | 'safe' | 'line'; faded: boolean }, 'crack'>;
 
 const LOOKS: Record<Look, string> = {
-  source: 'border-crack bg-crack text-white dark:text-night',
+  source: 'border-on-marker bg-marker text-on-marker',
   hit: 'border-crack/60 bg-sheet text-ink',
   test: 'border-safe/70 border-dashed bg-sheet text-ink',
   normal: 'border-line bg-sheet text-ink hover:border-accent',
@@ -30,7 +29,7 @@ const LOOKS: Record<Look, string> = {
 
 function Card({ data }: NodeProps<CardNode>) {
   return (
-    <div className={`w-[196px] rounded-[10px] border-[1.5px] px-3 py-2 ${LOOKS[data.look]}`} title={data.node.file_path}>
+    <div className={`w-[196px] rounded border px-3 py-2 ${LOOKS[data.look]}`} title={data.node.file_path}>
       <Handle type="target" position={data.flow === 'right' ? Position.Left : Position.Right} />
       <div className="truncate text-[13px] font-semibold leading-snug">{nameOf(data.node)}</div>
       <div className={`text-[11px] leading-snug ${data.look === 'source' ? '' : 'text-faint'}`}>{kindOf(data.node)}</div>
@@ -166,7 +165,6 @@ export function GraphCanvas({ placed, edges, mode, selected, onSelect, view, lab
           preventScrolling={false}
           proOptions={{ hideAttribution: false }}
         >
-          <Background gap={22} size={1.4} color="rgb(var(--line))" />
           {interactive && <Controls showInteractive={false} position="bottom-right" />}
         </ReactFlow>
       </ReactFlowProvider>

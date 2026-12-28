@@ -69,9 +69,15 @@ const CHAIN = [
 ];
 
 const STAGES = [
-  { title: 'It reads', text: 'PreBreak goes through every file and notes the classes, functions, endpoints, screens and tests in it. The code is never run.' },
+  {
+    title: 'It reads',
+    text: 'PreBreak goes through every file and notes the classes, functions, endpoints, screens and tests in it. The code is never run.',
+  },
   { title: 'It connects', text: 'It works out which part uses which, and stores that as a map of your whole project.' },
-  { title: 'It follows', text: 'You choose what to change. PreBreak walks the map backwards from there, to everything that depends on it.' },
+  {
+    title: 'It follows',
+    text: 'You choose what to change. PreBreak walks the map backwards from there, to everything that depends on it.',
+  },
   { title: 'It reports', text: 'It rates the risk and lists what can break, and which tests cover it.' },
 ];
 
@@ -96,21 +102,23 @@ const Section: React.FC<{ index: number; children: React.ReactNode }> = ({ index
 export default function AboutPage() {
   return (
     <div className="min-h-screen">
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
-        <Link href="/" className="text-ink">
-          <Logo />
-        </Link>
-        <div className="flex items-center gap-2">
-          <SoundButton />
-          <ThemeButton />
-          <Link href="/dashboard" className="btn-main max-sm:hidden">
-            Open the demo
+      <header className="border-b border-line">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
+          <Link href="/" className="text-ink">
+            <Logo />
           </Link>
+          <div className="flex items-center gap-2">
+            <SoundButton />
+            <ThemeButton />
+            <Link href="/dashboard" className="btn-main max-sm:hidden">
+              Open the demo
+            </Link>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-8 sm:pt-14">
-        <h1 className="max-w-3xl text-[clamp(2.2rem,5.5vw,4rem)] font-extrabold leading-[1.02] tracking-[-0.02em]">
+        <h1 className="max-w-3xl text-[clamp(2.2rem,4.6vw,3.25rem)] font-bold leading-[1.06]">
           See what a change will break before you make it
         </h1>
         <p className="mt-5 max-w-2xl text-lg">
@@ -139,7 +147,8 @@ export default function AboutPage() {
                   working. Often nobody notices until a customer does.
                 </p>
                 <p>
-                  PreBreak answers one question before that happens: <strong className="text-ink">if I change this, what else can break?</strong>
+                  PreBreak answers one question before that happens:{' '}
+                  <strong className="text-ink">if I change this, what else can break?</strong>
                 </p>
                 <p>
                   It is made for developers who change code they did not write, for reviewers who have to approve a pull request, and for
@@ -152,8 +161,7 @@ export default function AboutPage() {
               <ol className="mt-6 max-w-2xl">
                 {STEPS.map((s, i) => (
                   <li key={s.title} className="relative flex gap-5 pb-8 last:pb-0">
-                    {i < STEPS.length - 1 && <span aria-hidden className="absolute bottom-0 left-[17px] top-9 w-px bg-line" />}
-                    <span aria-hidden className="z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-accent bg-page font-display font-bold text-accent">
+                    <span aria-hidden className="z-10 w-6 shrink-0 pt-1 text-lg font-bold tabular-nums text-ink">
                       {i + 1}
                     </span>
                     <div className="pt-1">
@@ -210,11 +218,14 @@ export default function AboutPage() {
                   {CHAIN.map((c, i) => (
                     <li key={c.name} className="relative pb-6 pl-8 last:pb-0 lg:pb-0 lg:pl-0 lg:pr-4 lg:pt-8">
                       {i < CHAIN.length - 1 && (
-                        <span aria-hidden className="absolute bottom-[-6px] left-[7px] top-3 w-0.5 bg-crack lg:bottom-auto lg:left-2 lg:right-[-8px] lg:top-[7px] lg:h-0.5 lg:w-auto" />
+                        <span
+                          aria-hidden
+                          className="absolute bottom-[-6px] left-[7px] top-3 w-0.5 bg-crack lg:bottom-auto lg:left-2 lg:right-[-8px] lg:top-[7px] lg:h-0.5 lg:w-auto"
+                        />
                       )}
                       <span
                         aria-hidden
-                        className={`absolute left-0 top-1.5 h-4 w-4 rounded-full border-2 border-crack lg:top-0 ${i === 0 ? 'bg-crack' : 'bg-sheet'}`}
+                        className={`absolute left-0 top-1.5 h-4 w-4 rounded-full border-2 border-crack lg:top-0 ${i === 0 ? 'bg-marker !border-on-marker' : 'bg-sheet'}`}
                       />
                       <strong className="block break-words text-ink">{c.name}</strong>
                       <span className="block text-sm">{c.role}</span>
@@ -227,8 +238,8 @@ export default function AboutPage() {
               </figure>
 
               <p className="mt-6 max-w-2xl">
-                The results come from rules and not from an AI model, so the same code always gives the same answer. It understands Java with
-                Spring, TypeScript and JavaScript with React, Next.js and Express, and Python with FastAPI and Flask.
+                The results come from rules and not from an AI model, so the same code always gives the same answer. It understands Java
+                with Spring, TypeScript and JavaScript with React, Next.js and Express, and Python with FastAPI and Flask.
               </p>
             </Section>
 
@@ -246,8 +257,8 @@ export default function AboutPage() {
             <Section index={5}>
               <div className="mt-4 max-w-2xl space-y-4">
                 <p>
-                  PreBreak only knows what is written in the code you import. It misses calls that are put together while the program runs, and
-                  apps kept in other repositories.
+                  PreBreak only knows what is written in the code you import. It misses calls that are put together while the program runs,
+                  and apps kept in other repositories.
                 </p>
                 <p>So “nothing found” is a strong hint and not a promise. Keep running your tests.</p>
               </div>
@@ -256,12 +267,12 @@ export default function AboutPage() {
             <Section index={6}>
               <div className="mt-4 max-w-2xl space-y-4">
                 <p>
-                  Only your account can open the projects you import. You can delete a project, or your whole account with all its code, at any
-                  time.
+                  Only your account can open the projects you import. You can delete a project, or your whole account with all its code, at
+                  any time.
                 </p>
                 <p>
-                  “Ask a question” works without AI. If you add your own AI key in Settings, your question and the matching results are sent to
-                  the provider you chose.
+                  “Ask a question” works without AI. If you add your own AI key in Settings, your question and the matching results are sent
+                  to the provider you chose.
                 </p>
               </div>
             </Section>

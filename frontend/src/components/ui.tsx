@@ -16,7 +16,7 @@ export const Page: React.FC<{ title: string; lead?: React.ReactNode; actions?: R
   <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl">
-        <h1 className="text-[26px] font-bold leading-tight sm:text-[34px]">{title}</h1>
+        <h1 className="text-[26px] font-bold leading-tight sm:text-[30px]">{title}</h1>
         {lead && <p className="mt-2 text-base">{lead}</p>}
       </div>
       {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}

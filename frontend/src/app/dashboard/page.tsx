@@ -2,21 +2,19 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Database, GitPullRequest, PlugZap, Zap } from 'lucide-react';
-import { HealthShield, scoreTone } from '@/components/HealthShield';
 import { codeLink, impactLink, Page, Severity } from '@/components/ui';
 import { WithAnalysis } from '@/components/WithAnalysis';
 import { nameOf, mostUsed } from '@/lib/graph';
 import { useProject } from '@/lib/project';
 
 const STARTS = [
-  { href: '/dashboard/impact', icon: Zap, title: 'I want to edit some code', text: 'See what depends on it first' },
-  { href: '/dashboard/review', icon: GitPullRequest, title: 'I have a pull request', text: 'Find out if it breaks anything' },
-  { href: '/dashboard/api', icon: PlugZap, title: 'I have a new API version', text: 'Check the clients still work' },
-  { href: '/dashboard/database', icon: Database, title: 'I have a SQL migration', text: 'Check it is safe to run' },
+  { href: '/dashboard/impact', title: 'I want to edit some code', text: 'See what depends on it first' },
+  { href: '/dashboard/review', title: 'I have a pull request', text: 'Find out if it breaks anything' },
+  { href: '/dashboard/api', title: 'I have a new API version', text: 'Check the clients still work' },
+  { href: '/dashboard/database', title: 'I have a SQL migration', text: 'Check it is safe to run' },
 ];
 
-const TONE = { safe: 'text-safe', warn: 'text-warn', crack: 'text-crack' };
+const tone = (score: number) => (score >= 80 ? 'text-ink' : score >= 50 ? 'text-warn' : 'text-crack');
 const ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
 export default function OverviewPage() {
@@ -35,21 +33,22 @@ export default function OverviewPage() {
         <h2 id="start" className="text-lg font-bold">
           What are you about to do?
         </h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {STARTS.map(({ href, icon: Icon, title, text }) => (
-            <Link key={href} href={href} className="panel group p-5 transition-colors hover:border-accent hover:bg-sunken">
-              <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-accent/[0.12] text-accent transition-colors group-hover:bg-accent group-hover:text-on-accent">
-                <Icon className="h-5 w-5" aria-hidden />
-              </span>
-              <span className="mt-4 block font-bold text-ink">{title}</span>
-              <span className="mt-0.5 block text-sm">{text}</span>
-            </Link>
+        <ul className="mt-3 grid gap-x-10 border-t border-ink sm:grid-cols-2">
+          {STARTS.map(({ href, title, text }) => (
+            <li key={href} className="border-b border-line">
+              <Link href={href} className="group flex flex-wrap items-baseline gap-x-3 py-3">
+                <span className="font-semibold text-ink underline decoration-faint underline-offset-4 group-hover:decoration-ink group-hover:decoration-2">
+                  {title}
+                </span>
+                <span className="text-sm text-faint">{text}</span>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
       {projects.length === 0 && (
-        <p className="rounded-xl bg-accent/10 px-5 py-4 text-ink">
+        <p className="text-ink">
           You are looking at the demo shop.{' '}
           <Link href={user ? '/dashboard/projects' : '/signup'} className="link">
             {user ? 'Import your own code' : 'Create an account to import your own code'}
@@ -71,35 +70,14 @@ export default function OverviewPage() {
             { name: 'Performance', value: health.performance, hint: 'Database queries inside loops' },
           ];
           return (
-            <div className="space-y-6">
-              <section className="panel flex flex-col items-center gap-x-12 gap-y-6 p-5 sm:p-8 md:flex-row" aria-labelledby="health">
-                <div className="shrink-0 text-center">
-                  <h2 id="health" className="mb-3 text-lg font-bold">
-                    Health
-                  </h2>
-                  <HealthShield scores={scores} overall={health.overall_score} />
-                </div>
-                <ul className="grid w-full gap-x-10 sm:grid-cols-2">
-                  {scores.map((s) => (
-                    <li key={s.name} className="flex items-baseline gap-3 border-b border-line py-3">
-                      <span className={`w-10 shrink-0 font-display text-2xl font-bold tabular-nums ${TONE[scoreTone(s.value)]}`}>{s.value}</span>
-                      <span>
-                        <strong className="block text-ink">{s.name}</strong>
-                        <span className="block text-sm text-faint">{s.hint}</span>
-                      </span>
-                    </li>
-                  ))}
-                  <li className="py-3 text-sm text-faint sm:self-center">
-                    Read {analysis.total_files} files and found {analysis.total_components} components with {analysis.total_dependencies}{' '}
-                    links between them. Mostly {analysis.primary_language}.
-                  </li>
-                </ul>
-              </section>
-              <div className="grid items-start gap-6 lg:grid-cols-[1.3fr_1fr]">
-                <section className="panel min-w-0 p-5 sm:p-6" aria-labelledby="problems">
+            <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+              <div className="min-w-0 space-y-10">
+                <section className="min-w-0" aria-labelledby="problems">
                   <div className="flex items-baseline justify-between gap-4">
                     <h2 id="problems" className="text-lg font-bold">
-                      {problems.length === 0 ? 'No problems found' : `${problems.length} problem${problems.length === 1 ? '' : 's'} to look at`}
+                      {problems.length === 0
+                        ? 'No problems found'
+                        : `${problems.length} problem${problems.length === 1 ? '' : 's'} to look at`}
                     </h2>
                     {problems.length > 0 && (
                       <Link href="/dashboard/code" className="link text-sm">
@@ -107,10 +85,13 @@ export default function OverviewPage() {
                       </Link>
                     )}
                   </div>
-                  <ul className="mt-3 divide-y divide-line">
+                  <ul className="mt-3 divide-y divide-line border-y border-line">
                     {problems.slice(0, 6).map((f) => (
                       <li key={f.id}>
-                        <Link href={codeLink(f.file_path, f.line_number)} className="group -mx-2 flex items-start gap-3 rounded-lg px-2 py-3 hover:bg-sunken">
+                        <Link
+                          href={codeLink(f.file_path, f.line_number)}
+                          className="group -mx-2 flex items-start gap-3 rounded-lg px-2 py-3 hover:bg-sunken"
+                        >
                           <span className="w-16 shrink-0">
                             <Severity level={f.severity} />
                           </span>
@@ -125,14 +106,19 @@ export default function OverviewPage() {
                     ))}
                   </ul>
                 </section>
-                <section className="panel p-5 sm:p-6" aria-labelledby="popular">
+                <section aria-labelledby="popular">
                   <h2 id="popular" className="text-lg font-bold">
                     Change these with care
                   </h2>
                   <p className="mt-1 text-sm">Most of {project.name} depends on them.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {popular.map((n) => (
-                      <Link key={n.id} href={impactLink(n.id)} title={n.file_path} className="rounded-lg bg-sunken px-3 py-1.5 text-sm font-semibold text-ink hover:bg-line">
+                      <Link
+                        key={n.id}
+                        href={impactLink(n.id)}
+                        title={n.file_path}
+                        className="rounded-lg bg-sunken px-3 py-1.5 text-sm font-semibold text-ink hover:bg-line"
+                      >
                         {nameOf(n)}
                       </Link>
                     ))}
@@ -140,6 +126,27 @@ export default function OverviewPage() {
                   </div>
                 </section>
               </div>
+              <section aria-labelledby="health">
+                <h2 id="health" className="flex items-baseline justify-between text-lg font-bold">
+                  Health
+                  <span className="tabular-nums">{health.overall_score} of 100</span>
+                </h2>
+                <ul className="mt-3 divide-y divide-line border-y border-line">
+                  {scores.map((s) => (
+                    <li key={s.name} className="flex justify-between gap-4 py-2.5">
+                      <span>
+                        <span className="block font-semibold text-ink">{s.name}</span>
+                        <span className="block text-sm text-faint">{s.hint}</span>
+                      </span>
+                      <span className={`font-semibold tabular-nums ${tone(s.value)}`}>{s.value}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-sm text-faint">
+                  {analysis.total_files} files, {analysis.total_components} components and {analysis.total_dependencies} links between them.
+                  Mostly {analysis.primary_language}.
+                </p>
+              </section>
             </div>
           );
         }}

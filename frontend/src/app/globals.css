@@ -2,44 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Colors come from the PreBreak emblem: slate, aqua and violet. Red is only for things that break. */
+/* Like a code review on paper: black on white, a yellow marker for what you change, red for what breaks. */
 :root,
-[data-theme='dark'] {
-  color-scheme: dark;
-  --page: 14 21 34;
-  --sheet: 22 32 50;
-  --sunken: 33 46 69;
-  --line: 47 63 91;
-  --ink: 236 245 250;
-  --body: 184 199 218;
-  --faint: 145 163 187;
-  --accent: 56 224 222;
-  --on-accent: 5 26 36;
-  --spark: 158 138 255;
-  --current: 158 138 255;
-  --crack: 255 116 128;
-  --warn: 250 190 96;
-  --safe: 98 220 162;
-  --night: 9 14 24;
-}
-
 [data-theme='light'] {
   color-scheme: light;
-  --page: 243 246 248;
+  --page: 255 255 255;
   --sheet: 255 255 255;
-  --sunken: 229 235 240;
-  --line: 205 215 224;
-  --ink: 13 24 40;
-  --body: 58 73 92;
-  --faint: 84 99 119;
-  --accent: 0 104 122;
+  --sunken: 241 242 243;
+  --line: 214 217 221;
+  --ink: 23 25 29;
+  --body: 63 67 74;
+  --faint: 98 103 111;
+  --accent: 23 25 29;
   --on-accent: 255 255 255;
-  --spark: 98 72 214;
-  --current: 98 72 214;
-  --crack: 200 34 62;
-  --warn: 146 84 0;
-  --safe: 8 110 75;
-  --night: 13 21 35;
+  --marker: 255 217 59;
+  --on-marker: 23 25 29;
+  --current: 32 84 160;
+  --crack: 194 32 32;
+  --warn: 143 80 0;
+  --safe: 24 110 62;
+  --night: 23 25 29;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: 27 29 33;
+  --sheet: 27 29 33;
+  --sunken: 43 46 52;
+  --line: 66 70 77;
+  --ink: 240 240 238;
+  --body: 203 205 209;
+  --faint: 160 164 171;
+  --accent: 240 240 238;
+  --on-accent: 27 29 33;
+  --marker: 255 217 59;
+  --on-marker: 23 25 29;
+  --current: 134 178 245;
+  --crack: 255 129 121;
+  --warn: 240 184 96;
+  --safe: 118 206 150;
+  --night: 17 18 21;
 }
 
 @layer base {
@@ -53,8 +55,7 @@
   h2,
   h3 {
     @apply text-ink;
-    @apply font-display;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.018em;
     text-wrap: balance;
   }
   :focus-visible {
@@ -71,28 +72,34 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-sm font-semibold whitespace-nowrap transition active:translate-y-px active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-main {
-    @apply btn bg-accent text-on-accent hover:bg-accent/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_1px_2px_rgb(0_0_0/0.3)];
+    @apply btn bg-accent text-on-accent hover:bg-accent/85;
   }
   .btn-quiet {
-    @apply btn border border-line bg-sheet text-ink hover:bg-sunken hover:border-faint;
+    @apply btn border border-line bg-sheet text-ink hover:border-ink;
   }
   .link {
-    @apply font-semibold text-accent underline-offset-4 hover:underline;
+    @apply font-medium text-ink underline decoration-faint decoration-1 underline-offset-4 hover:decoration-ink hover:decoration-2;
   }
   .input {
     @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink placeholder:text-faint transition-colors hover:border-faint;
   }
   .panel {
-    @apply rounded-2xl border border-line bg-sheet;
+    @apply rounded border border-line bg-sheet;
   }
 }
 
-/* Lets the emblem melt into the panel behind it */
-.emblem {
-  mask-image: radial-gradient(closest-side, black 78%, transparent);
+/* A stroke of highlighter, for the part you change */
+.marker {
+  color: rgb(var(--on-marker));
+  background: rgb(var(--marker));
+}
+/* The red wave an editor draws under a mistake */
+.squiggle {
+  text-decoration: underline wavy rgb(var(--crack)) 1.5px;
+  text-underline-offset: 5px;
 }
 
 /* A change travels outward from the component along its cracks */
@@ -149,21 +156,22 @@
   :root,
   [data-theme] {
     color-scheme: light;
-    --page: 243 246 248;
+    --page: 255 255 255;
     --sheet: 255 255 255;
-    --sunken: 229 235 240;
-    --line: 205 215 224;
-    --ink: 13 24 40;
-    --body: 58 73 92;
-    --faint: 84 99 119;
-    --accent: 0 104 122;
+    --sunken: 241 242 243;
+    --line: 214 217 221;
+    --ink: 23 25 29;
+    --body: 63 67 74;
+    --faint: 98 103 111;
+    --accent: 23 25 29;
     --on-accent: 255 255 255;
-    --spark: 98 72 214;
-    --current: 98 72 214;
-    --crack: 200 34 62;
-    --warn: 146 84 0;
-    --safe: 8 110 75;
-    --night: 13 21 35;
+    --marker: 255 217 59;
+    --on-marker: 23 25 29;
+    --current: 32 84 160;
+    --crack: 194 32 32;
+    --warn: 143 80 0;
+    --safe: 24 110 62;
+    --night: 23 25 29;
   }
   .no-print {
     display: none !important;

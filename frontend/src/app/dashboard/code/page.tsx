@@ -75,7 +75,7 @@ function Code({ analysis, slug }: { analysis: ProjectAnalysis; slug: string }) {
         <div className="space-y-3 border-b border-line p-3">
           <div className="grid grid-cols-2 rounded-lg bg-sunken p-0.5 text-sm font-semibold">
             {(['problems', 'files'] as const).map((t) => (
-              <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`rounded-md py-1.5 ${tab === t ? 'bg-sheet text-ink shadow-sm' : 'text-body'}`}>
+              <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`rounded-md py-1.5 ${tab === t ? 'bg-sheet text-ink' : 'text-body'}`}>
                 {t === 'problems' ? `Problems ${problems.length}` : `Files ${files.length}`}
               </button>
             ))}
