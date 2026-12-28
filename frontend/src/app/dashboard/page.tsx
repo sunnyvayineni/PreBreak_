@@ -15,7 +15,7 @@ const STARTS = [
   { href: '/dashboard/database', icon: Database, title: 'I have a SQL migration', text: 'Check it is safe to run' },
 ];
 
-const tone = (score: number) => (score >= 80 ? 'bg-accent' : score >= 50 ? 'bg-marker' : 'bg-crack');
+const tone = (score: number) => (score >= 80 ? 'bg-accent' : score >= 50 ? 'bg-warn/60' : 'bg-crack');
 const ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
 export default function OverviewPage() {

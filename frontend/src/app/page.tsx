@@ -41,40 +41,38 @@ const CHECKS = [
 export default function LandingPage() {
   return (
     <div className="min-h-screen">
-      {/* The petrol band ends halfway down the example, which stands on the edge of it */}
-      <div className="bg-night text-[#C4D6D9]">
-        <header className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-4 sm:px-8">
-          <Logo className="text-white" />
-          <nav aria-label="Main" className="ml-4 hidden gap-6 text-[15px] text-white sm:flex">
-            <Link href="/dashboard" className="hover:underline hover:underline-offset-4">
-              Demo
-            </Link>
-            <Link href="/about" className="hover:underline hover:underline-offset-4">
-              About
-            </Link>
-          </nav>
-          <div className="on-night ml-auto flex items-center gap-2">
-            <SoundButton />
-            <ThemeButton />
-            <Link href="/login" className="btn-quiet">
-              Sign in
-            </Link>
-          </div>
-        </header>
-      </div>
+      <header className="relative z-10 text-[#CFE2E8] mx-auto flex max-w-6xl items-center gap-6 px-4 py-4 sm:px-8">
+        <Logo className="text-white" />
+        <nav aria-label="Main" className="ml-4 hidden gap-6 text-[15px] text-white sm:flex">
+          <Link href="/dashboard" className="hover:underline hover:underline-offset-4">
+            Demo
+          </Link>
+          <Link href="/about" className="hover:underline hover:underline-offset-4">
+            About
+          </Link>
+        </nav>
+        <div className="on-night ml-auto flex items-center gap-2">
+          <SoundButton />
+          <ThemeButton />
+          <Link href="/login" className="btn-quiet">
+            Sign in
+          </Link>
+        </div>
+      </header>
 
       <main>
         <section className="relative">
-          <div aria-hidden className="absolute inset-x-0 top-0 h-[calc(100%-9rem)] bg-night lg:h-[calc(100%-5rem)]" />
+          {/* The band reaches up behind the header and ends partway down the example */}
+          <div aria-hidden className="scene absolute inset-x-0 -top-20 bottom-36 lg:bottom-20" />
           <div className="relative mx-auto grid max-w-6xl items-end gap-x-14 gap-y-10 px-4 pb-4 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div className="text-[#C4D6D9] lg:pb-20">
+            <div className="text-[#CFE2E8] lg:pb-20">
               <h1 className="text-[clamp(2.6rem,5.4vw,4rem)] font-bold leading-[1.03] !text-white">Know what breaks before you push</h1>
               <p className="mt-5 max-w-md text-lg leading-relaxed">
                 You edit one function, and something three folders away stops working. PreBreak reads your code and shows you that line
                 first.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link href="/dashboard" className="btn-main marker !px-5 !py-3 !text-base hover:!bg-[#FFE36B]">
+                <Link href="/dashboard" className="btn-main marker !px-5 !py-3 !text-base hover:!bg-[#B5F0E3]">
                   Try the demo
                 </Link>
                 <span className="on-night">

@@ -102,23 +102,21 @@ const Section: React.FC<{ index: number; children: React.ReactNode }> = ({ index
 export default function AboutPage() {
   return (
     <div className="min-h-screen">
-      <div className="bg-night text-[#C4D6D9]">
-        <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
-          <Link href="/" className="text-white">
-            <Logo />
+      <header className="relative z-10 text-[#CFE2E8] mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
+        <Link href="/" className="text-white">
+          <Logo />
+        </Link>
+        <div className="on-night flex items-center gap-2">
+          <SoundButton />
+          <ThemeButton />
+          <Link href="/dashboard" className="btn-quiet max-sm:hidden">
+            Open the demo
           </Link>
-          <div className="on-night flex items-center gap-2">
-            <SoundButton />
-            <ThemeButton />
-            <Link href="/dashboard" className="btn-quiet max-sm:hidden">
-              Open the demo
-            </Link>
-          </div>
-        </header>
-      </div>
+        </div>
+      </header>
 
       <main>
-        <div className="bg-night text-[#C4D6D9]">
+        <div className="scene relative -mt-20 pt-20 text-[#CFE2E8]">
           <div className="mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-8 sm:pb-20 sm:pt-16">
             <h1 className="max-w-3xl text-[clamp(2.3rem,4.8vw,3.5rem)] font-bold leading-[1.05] !text-white">
               See what a change will break before you make it

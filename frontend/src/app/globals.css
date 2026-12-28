@@ -2,54 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Petrol for the product, a yellow marker for what you change, red for what breaks. */
+/* Teal and ocean blue for the product, mint for what you change, red for what breaks. */
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --page: 244 247 247;
-  --sheet: 255 255 255;
-  --sunken: 232 238 238;
-  --line: 210 220 221;
-  --ink: 18 34 39;
-  --body: 59 76 82;
-  --faint: 86 102 108;
-  --accent: 11 84 98;
+  --page: 233 242 243;
+  --sheet: 252 254 254;
+  --sunken: 222 235 236;
+  --line: 199 217 220;
+  --ink: 20 44 54;
+  --body: 56 80 90;
+  --faint: 78 100 109;
+  --accent: 8 98 116;
   --on-accent: 255 255 255;
-  --marker: 255 217 59;
-  --on-marker: 23 25 29;
-  --current: 32 84 160;
-  --crack: 194 32 32;
-  --warn: 143 80 0;
-  --safe: 24 110 62;
-  --night: 12 46 55;
+  --marker: 142 230 212;
+  --on-marker: 8 48 54;
+  --current: 40 92 170;
+  --crack: 192 28 58;
+  --warn: 158 70 22;
+  --safe: 16 112 78;
+  --night: 12 52 68;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --page: 16 28 32;
-  --sheet: 23 38 43;
-  --sunken: 35 54 60;
-  --line: 52 74 81;
+  --page: 17 32 40;
+  --sheet: 24 43 52;
+  --sunken: 35 59 69;
+  --line: 50 78 89;
   --ink: 236 243 243;
   --body: 192 206 209;
   --faint: 147 166 171;
-  --accent: 112 205 214;
+  --accent: 124 214 212;
   --on-accent: 10 34 40;
-  --marker: 255 217 59;
-  --on-marker: 23 25 29;
+  --marker: 142 230 212;
+  --on-marker: 8 48 54;
   --current: 134 178 245;
-  --crack: 255 129 121;
-  --warn: 240 184 96;
+  --crack: 255 138 146;
+  --warn: 246 172 138;
   --safe: 118 206 150;
-  --night: 10 32 38;
+  --night: 11 38 50;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
   }
+  html {
+    @apply bg-page;
+  }
   body {
-    @apply bg-page text-body font-sans text-[15px] leading-relaxed antialiased;
+    @apply relative isolate text-body font-sans text-[15px] leading-relaxed antialiased;
   }
   h1,
   h2,
@@ -68,6 +71,29 @@
   code {
     @apply font-mono text-[0.9em];
   }
+}
+
+/* Contour lines, like ripples spreading from a change. The file is only a shape; the color comes from the theme. */
+body::before,
+.scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgb(var(--accent) / 0.08);
+  mask: url('/contours.svg') 0 0 / 960px;
+}
+body::before {
+  position: fixed;
+}
+.scene {
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(100deg, rgb(var(--night)), color-mix(in srgb, rgb(var(--night)) 62%, #1f5f9e));
+}
+.scene::before {
+  background: linear-gradient(100deg, rgb(142 230 212 / 0.2), rgb(150 200 255 / 0.22));
 }
 
 @layer components {
@@ -170,24 +196,25 @@
   :root,
   [data-theme] {
     color-scheme: light;
-    --page: 244 247 247;
-    --sheet: 255 255 255;
-    --sunken: 232 238 238;
-    --line: 210 220 221;
-    --ink: 18 34 39;
-    --body: 59 76 82;
-    --faint: 86 102 108;
-    --accent: 11 84 98;
+    --page: 233 242 243;
+    --sheet: 252 254 254;
+    --sunken: 222 235 236;
+    --line: 199 217 220;
+    --ink: 20 44 54;
+    --body: 56 80 90;
+    --faint: 78 100 109;
+    --accent: 8 98 116;
     --on-accent: 255 255 255;
-    --marker: 255 217 59;
-    --on-marker: 23 25 29;
-    --current: 32 84 160;
-    --crack: 194 32 32;
-    --warn: 143 80 0;
-    --safe: 24 110 62;
-    --night: 12 46 55;
+    --marker: 142 230 212;
+    --on-marker: 8 48 54;
+    --current: 40 92 170;
+    --crack: 192 28 58;
+    --warn: 158 70 22;
+    --safe: 16 112 78;
+    --night: 12 52 68;
   }
-  .no-print {
+  .no-print,
+  body::before {
     display: none !important;
   }
   body {

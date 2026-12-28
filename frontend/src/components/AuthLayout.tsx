@@ -12,7 +12,7 @@ export const AuthLayout: React.FC<{ children: React.ReactNode }> = ({ children }
       </Link>
       {children}
     </main>
-    <aside aria-label="Example" className="hidden flex-col justify-center gap-8 bg-night px-10 py-12 lg:flex xl:px-16">
+    <aside aria-label="Example" className="hidden flex-col justify-center gap-8 scene relative px-10 py-12 lg:flex xl:px-16">
       <p className="max-w-md [text-wrap:balance] text-3xl font-bold leading-tight tracking-tight text-white">
         One edit here, one broken line there. See it before your users do.
       </p>

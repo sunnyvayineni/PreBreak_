@@ -16,13 +16,13 @@ const NavLinks: React.FC = () => {
   const pathname = usePathname();
   const item = (href: string) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] ${
-      pathname === href ? 'marker font-semibold' : 'text-[#C4D6D9] hover:bg-white/10 hover:text-white'
+      pathname === href ? 'marker font-semibold' : 'text-[#CFE2E8] hover:bg-white/10 hover:text-white'
     }`;
   return (
     <nav aria-label="Main" className="flex flex-1 flex-col gap-6 overflow-y-auto">
       {NAV.map((group) => (
         <div key={group.title ?? 'home'}>
-          {group.title && <div className="mb-1 px-3 text-sm text-[#9DB7BC]">{group.title}</div>}
+          {group.title && <div className="mb-1 px-3 text-sm text-[#A3C2CB]">{group.title}</div>}
           <ul className="space-y-0.5">
             {group.items.map(({ href, label, icon: Icon }) => (
               <li key={href}>
@@ -90,7 +90,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <a href="#content" className="btn-main sr-only z-50 focus:not-sr-only focus:fixed focus:left-4 focus:top-3">
         Skip to content
       </a>
-      <aside aria-label="Sidebar" className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-7 bg-night p-3 lg:flex">
+      <aside aria-label="Sidebar" className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-7 scene p-3 lg:flex">
         <Link href="/" className="px-3 pt-2 text-white">
           <Logo />
         </Link>
@@ -101,7 +101,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ref={drawer}
         aria-label="Menu"
         onClick={(e) => e.target === drawer.current && drawer.current.close()}
-        className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-night p-0 text-white"
+        className="m-0 h-dvh max-h-none w-72 max-w-[85vw] scene p-0 text-white"
       >
         <div className="flex h-full flex-col gap-7 p-4">
           <div className="flex items-center justify-between px-2 pt-1">
