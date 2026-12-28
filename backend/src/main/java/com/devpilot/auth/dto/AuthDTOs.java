@@ -102,9 +102,57 @@ public class AuthDTOs {
         public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
     }
 
-    public static class DeleteAccountRequest {
+    public static class ForgotPasswordRequest {
+        @NotBlank(message = "Enter your email address")
+        @Size(max = 100, message = "That email address is too long")
+        private String email;
+
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+    }
+
+    public static class ResetPasswordRequest {
+        @NotBlank(message = "This link is incomplete. Open it from the email again, or ask for a new one.")
+        private String token;
+
+        @NotBlank(message = "Enter a new password")
+        @Size(min = 8, max = 72, message = "The new password must have 8 to 72 characters")
+        private String newPassword;
+
+        public String getToken() { return token; }
+        public void setToken(String token) { this.token = token; }
+        public String getNewPassword() { return newPassword; }
+        public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
+    }
+
+    public static class GoogleFinishRequest {
+        @NotBlank(message = "Google sign-in did not finish. Please try again.")
+        private String code;
+
+        @NotBlank(message = "Google sign-in did not finish. Please try again.")
+        private String state;
+
+        public String getCode() { return code; }
+        public void setCode(String code) { this.code = code; }
+        public String getState() { return state; }
+        public void setState(String state) { this.state = state; }
+    }
+
+    public static class GoogleConnectRequest {
+        @NotBlank(message = "Please continue with Google again.")
+        private String ticket;
+
         @NotBlank(message = "Enter your password")
         private String password;
+
+        public String getTicket() { return ticket; }
+        public void setTicket(String ticket) { this.ticket = ticket; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
+    }
+
+    public static class DeleteAccountRequest {
+        private String password; // empty for accounts that only sign in with Google
 
         public String getPassword() { return password; }
         public void setPassword(String password) { this.password = password; }

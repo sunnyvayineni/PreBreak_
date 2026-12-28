@@ -221,23 +221,39 @@ interface AuthResponse {
   fullName: string;
   email: string;
   phoneNumber?: string;
+  authProvider?: string;
 }
 
 export interface User {
   name: string;
   email: string;
   phoneNumber?: string;
+  /** Signs in with Google only, so there is no password to ask for */
+  googleOnly?: boolean;
 }
 
 const signed = () => ({ Authorization: `Bearer ${localStorage.getItem('devpilot_token')}` });
 
 const startSession = (data: AuthResponse) => {
   localStorage.setItem('devpilot_token', data.accessToken);
-  const user: User = { name: data.fullName, email: data.email, phoneNumber: data.phoneNumber };
+  const user: User = { name: data.fullName, email: data.email, phoneNumber: data.phoneNumber, googleOnly: data.authProvider === 'GOOGLE' };
   localStorage.setItem('devpilot_user', JSON.stringify(user));
 };
 
 export const account = {
+  options: () => request<{ passwordReset: boolean; google: boolean }>('/api/backend/auth/options'),
+  /** Signs in, or returns what is needed to connect an existing account with its password. */
+  finishGoogle: async (code: string, state: string): Promise<{ ticket: string; email: string } | null> => {
+    const answer = await request<AuthResponse | { ticket: string; email: string }>('/api/backend/auth/google/finish', json({ code, state }));
+    if ('ticket' in answer) return answer;
+    startSession(answer);
+    return null;
+  },
+  connectGoogle: async (ticket: string, password: string) =>
+    startSession(await request<AuthResponse>('/api/backend/auth/google/connect', json({ ticket, password }))),
+  forgotPassword: (email: string) => request<unknown>('/api/backend/auth/forgot-password', json({ email })),
+  resetPassword: (token: string, newPassword: string) =>
+    request<unknown>('/api/backend/auth/reset-password', json({ token, newPassword })),
   login: async (identifier: string, password: string) =>
     startSession(await request<AuthResponse>('/api/backend/auth/login', json({ identifier, password }))),
   register: async (values: { fullName: string; email?: string; phoneNumber?: string; password: string }) =>

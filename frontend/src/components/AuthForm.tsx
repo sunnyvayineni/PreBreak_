@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/Logo';
@@ -16,7 +16,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [options, setOptions] = useState({ passwordReset: false, google: false });
   const isNew = mode === 'signup';
+
+  useEffect(() => {
+    account.options().then(setOptions).catch(() => undefined);
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,6 +56,14 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         <h1 className="text-2xl font-bold">{isNew ? 'Create your account' : 'Sign in'}</h1>
         <p className="mt-1.5">{isNew ? 'You need one to import your own code. It is free.' : 'Open your projects.'}</p>
       </div>
+      {options.google && (
+        <div className="space-y-5">
+          <a href="/api/backend/auth/google/start" className="btn-quiet w-full !py-2.5">
+            Continue with Google
+          </a>
+          <p className="text-center text-sm text-faint">or use a password</p>
+        </div>
+      )}
       <form onSubmit={submit} className="space-y-4">
         <ErrorNote message={error} />
         {isNew && (
@@ -84,6 +97,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           </Busy>
         </button>
       </form>
+      {!isNew && options.passwordReset && (
+        <Link href="/forgot" className="link w-fit text-sm">
+          Forgot your password?
+        </Link>
+      )}
       <p className="text-sm">
         {isNew ? 'Already have an account? ' : 'New here? '}
         <Link href={isNew ? '/login' : '/signup'} className="link">

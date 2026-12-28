@@ -1,0 +1,53 @@
+package com.devpilot;
+
+import com.devpilot.auth.security.PasswordAttemptLimiter;
+import com.devpilot.auth.security.TooManyAttemptsException;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PasswordAttemptLimiterTests {
+
+    private Instant now = Instant.parse("2026-01-01T00:00:00Z");
+
+    private final PasswordAttemptLimiter limiter = new PasswordAttemptLimiter(3, Duration.ofMinutes(15), new Clock() {
+        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+        @Override public Clock withZone(ZoneId zone) { return this; }
+        @Override public Instant instant() { return now; }
+    });
+
+    private void fail(String account, int times) {
+        for (int i = 0; i < times; i++) limiter.check(account);
+    }
+
+    @Test
+    void endsAfterThePauseEvenIfSomeoneKeepsTrying() {
+        fail("a", 3);
+        now = now.plus(Duration.ofMinutes(14));
+        TooManyAttemptsException e = assertThrows(TooManyAttemptsException.class, () -> limiter.check("a"));
+        assertEquals(60, e.getRetryAfterSeconds());
+        now = now.plus(Duration.ofMinutes(1));
+        assertDoesNotThrow(() -> fail("a", 3));
+        assertThrows(TooManyAttemptsException.class, () -> limiter.check("a"));
+    }
+
+    @Test
+    void rightPasswordResetsTheCount() {
+        fail("a", 2);
+        limiter.check("a");
+        limiter.succeeded("a");
+        assertDoesNotThrow(() -> fail("a", 3));
+    }
+
+    @Test
+    void accountsAreIndependent() {
+        fail("a", 3);
+        assertDoesNotThrow(() -> limiter.check("b"));
+    }
+}

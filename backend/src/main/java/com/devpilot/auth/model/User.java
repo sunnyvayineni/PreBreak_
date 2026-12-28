@@ -28,6 +28,10 @@ public class User {
     @Column(length = 30)
     private String authProvider;
 
+    /** Google's id for this person, once they have signed in with Google */
+    @Column(name = "google_id", unique = true)
+    private String googleId;
+
     @Column(length = 50)
     private String subscriptionPlan;
 
@@ -94,6 +98,9 @@ public class User {
 
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
+
+    public String getGoogleId() { return googleId; }
+    public void setGoogleId(String googleId) { this.googleId = googleId; }
 
     public String getAuthProvider() { return authProvider; }
     public void setAuthProvider(String authProvider) { this.authProvider = authProvider; }

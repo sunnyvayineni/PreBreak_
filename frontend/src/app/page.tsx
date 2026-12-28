@@ -37,6 +37,9 @@ export default function LandingPage() {
       <header className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
         <Logo className="text-ink" />
         <div className="flex items-center gap-2">
+          <Link href="/about" className="link hidden px-2 text-sm sm:inline">
+            About
+          </Link>
           <ThemeButton />
           <Link href="/login" className="btn-quiet">
             Sign in
@@ -139,9 +142,14 @@ Tests to run        OrderServiceTest`}
       <footer className="border-t border-line px-4 py-8 text-sm text-faint sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <span>PreBreak, open source under the MIT license</span>
-          <Link href="/dashboard" className="link">
-            Open the demo
-          </Link>
+          <span className="flex gap-5">
+            <Link href="/about" className="link">
+              About and how to use
+            </Link>
+            <Link href="/dashboard" className="link">
+              Open the demo
+            </Link>
+          </span>
         </div>
       </footer>
     </div>
