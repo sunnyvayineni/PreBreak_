@@ -163,7 +163,7 @@ export default function ImpactPage() {
       <WithAnalysis>{(analysis, project) => <Impact analysis={analysis} slug={project.slug} />}</WithAnalysis>
       <HowItWorks>
         <p>
-          PreBreak reads which part of your code uses which other part. Starting from the component you choose, it follows those links
+          BugBefore reads which part of your code uses which other part. Starting from the component you choose, it follows those links
           backwards: first to the code that uses it directly, then to the code that uses that code, and so on.
         </p>
         <p>

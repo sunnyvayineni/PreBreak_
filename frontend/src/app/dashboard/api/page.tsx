@@ -88,7 +88,7 @@ function Contracts({ slug, signedIn }: { slug: string; signedIn: boolean }) {
       <ErrorNote message={error} />
 
       {contracts.length === 0 && (
-        <p className="panel p-6">No endpoints were found. PreBreak recognizes Spring, FastAPI, Flask, Express and Next.js routes.</p>
+        <p className="panel p-6">No endpoints were found. BugBefore recognizes Spring, FastAPI, Flask, Express and Next.js routes.</p>
       )}
 
       {selected && (

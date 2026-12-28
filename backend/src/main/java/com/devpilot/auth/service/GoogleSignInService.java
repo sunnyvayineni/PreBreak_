@@ -108,7 +108,7 @@ public class GoogleSignInService {
         return new GoogleUser(id, email.trim().toLowerCase(), profile.get("name") instanceof String name && !name.isBlank() ? name : email);
     }
 
-    /** Proves for ten minutes that Google identified this person, while they enter their PreBreak password. */
+    /** Proves for ten minutes that Google identified this person, while they enter their BugBefore password. */
     public String createTicket(GoogleUser person) {
         String body = base64(person.email()) + "." + base64(person.id()) + "." + Instant.now().plus(TICKET_VALID_FOR).getEpochSecond();
         return body + "." + sign(body);

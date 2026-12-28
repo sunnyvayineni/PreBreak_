@@ -2,7 +2,7 @@
 set -e
 
 echo "=========================================================="
-echo "   PreBreak"
+echo "   BugBefore"
 echo "=========================================================="
 echo ""
 
@@ -57,7 +57,7 @@ if [ "$MODE" = "email" ]; then
         # The password goes in through a pipe, so it does not show up in the list of running programs
         if ! printf 'user = "%s:%s"\n' "$LOGIN" "$SECRET" | curl -sS --max-time 30 --ssl-reqd -K - "smtp://$HOST:587" \
             --mail-from "$FROM" --mail-rcpt "$FROM" \
-            -T <(printf 'From: %s\r\nTo: %s\r\nSubject: PreBreak can send email\r\n\r\nThe setup worked.\r\n' "$FROM" "$FROM"); then
+            -T <(printf 'From: %s\r\nTo: %s\r\nSubject: BugBefore can send email\r\n\r\nThe setup worked.\r\n' "$FROM" "$FROM"); then
             echo "Nothing was saved: the test email could not be sent. Check the address and the password or key."
             exit 1
         fi
@@ -110,7 +110,7 @@ elif [ "$MODE" = "docker" ]; then
 
     echo ""
     echo "=========================================================="
-    echo "✅ PreBreak is starting. The first start can take a minute."
+    echo "✅ BugBefore is starting. The first start can take a minute."
     echo "=========================================================="
     echo "🌐 Frontend Dashboard:    http://localhost:3000"
     echo "☕ Backend API:          http://localhost:8080/api"

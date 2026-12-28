@@ -1,4 +1,4 @@
-name: PreBreak
+name: BugBefore
 description: Reports what a pull request breaks and which endpoints, screens and tests it affects.
 inputs:
   fail-on:
@@ -18,6 +18,6 @@ runs:
         BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
       run: |
         python "$GITHUB_ACTION_PATH/analysis-service/cli.py" --base "origin/$BASE_REF" \
-          --fail-on "$FAIL_ON" --output "$RUNNER_TEMP/prebreak.md" || code=$?
-        [ -f "$RUNNER_TEMP/prebreak.md" ] && cat "$RUNNER_TEMP/prebreak.md" >> "$GITHUB_STEP_SUMMARY"
+          --fail-on "$FAIL_ON" --output "$RUNNER_TEMP/bugbefore.md" || code=$?
+        [ -f "$RUNNER_TEMP/bugbefore.md" ] && cat "$RUNNER_TEMP/bugbefore.md" >> "$GITHUB_STEP_SUMMARY"
         exit "${code:-0}"
