@@ -7,13 +7,21 @@ class SecurityAnalyzer:
     """Safe static security analyzer detecting secrets, SQL injection patterns, and insecure configs."""
 
     SECRET_PATTERNS = [
+        (r'\b(?:sk|rk)_live_[0-9a-zA-Z]{10,}', "Exposed Live Payment API Key", FindingSeverity.CRITICAL),
         (r'(?i)(?:api_key|apikey|secret|password|passwd|auth_token|jwt_secret|private_key)\s*[:=]\s*["\']([a-zA-Z0-9_\-\.]{16,})["\']', "Hardcoded Secret / API Token", FindingSeverity.HIGH),
         (r'-----BEGIN\s+(?:RSA\s+)?PRIVATE\s+KEY-----', "Exposed Private Key", FindingSeverity.CRITICAL),
         (r'(?i)AKIA[0-9A-Z]{16}', "Exposed AWS Access Key ID", FindingSeverity.CRITICAL),
     ]
 
+    # Config files do not quote their values: app.jwt.secret=abc...
+    CONFIG_EXTENSIONS = (".properties", ".yml", ".yaml", ".env", ".ini", ".cfg", ".toml", ".conf")
+    CONFIG_SECRET = (r'(?i)(?:api[._-]?key|secret|password|passwd|auth[._-]?token|private[._-]?key)\s*[:=]\s*([a-zA-Z0-9_\-\.+/=]{16,})\s*(?:#.*)?$',
+                     "Hardcoded Secret in Configuration File", FindingSeverity.HIGH)
+    PLACEHOLDER = re.compile(r'(?i)your[_-]|example|change[_-]?me|placeholder|<.+>')
+    MAX_FILE_BYTES = 1_000_000
+
     SQLI_PATTERNS = [
-        (r'(?i)(?:SELECT|INSERT|UPDATE|DELETE|FROM|WHERE)\s+.*\+\s*[\w\.]+', "Potential SQL Injection via String Concatenation", FindingSeverity.HIGH),
+        (r'(?i)["\'`][^"\'`]*\b(?:SELECT\s.+\sFROM|INSERT\s+INTO|UPDATE\s+\S+\s+SET|DELETE\s+FROM)\b.*["\'`]\s*\+\s*\w', "Potential SQL Injection via String Concatenation", FindingSeverity.HIGH),
         (r'(?i)execute(?:Query|Update)?\s*\(\s*["\'].*\+.*["\']\s*\)', "Unparameterized Dynamic SQL Execution", FindingSeverity.CRITICAL),
         (r'(?i)createQuery\s*\(\s*["\'].*\+.*["\']\s*\)', "Dynamic JPA/HQL Query Concatenation", FindingSeverity.HIGH),
     ]
@@ -41,8 +49,13 @@ class SecurityAnalyzer:
                 is_test_or_env = "test" in rel_path.lower() or file.endswith(".example") or file.endswith(".sample")
 
                 try:
-                    with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-                        lines = f.readlines()
+                    if os.path.getsize(file_path) > cls.MAX_FILE_BYTES or file in ("package-lock.json", "yarn.lock"):
+                        continue
+                    with open(file_path, "rb") as f:
+                        raw = f.read()
+                    if b"\0" in raw:  # binary
+                        continue
+                    lines = raw.decode("utf-8", errors="ignore").splitlines()
                 except Exception:
                     continue
 
@@ -53,8 +66,9 @@ class SecurityAnalyzer:
 
                     # 1. Check Hardcoded Secrets
                     if not is_test_or_env:
-                        for pattern, title, severity in cls.SECRET_PATTERNS:
-                            if re.search(pattern, l_str):
+                        is_config = file.endswith(cls.CONFIG_EXTENSIONS) or file.startswith(".env")
+                        for pattern, title, severity in cls.SECRET_PATTERNS + ([cls.CONFIG_SECRET] if is_config else []):
+                            if re.search(pattern, l_str) and not cls.PLACEHOLDER.search(l_str):
                                 findings.append(Finding(
                                     id=f"SEC-{finding_id_seq:04d}",
                                     category=FindingCategory.SECURITY,
@@ -67,6 +81,7 @@ class SecurityAnalyzer:
                                     remediation="Store secrets in environment variables or a secure key management vault (e.g., AWS Secrets Manager, HashiCorp Vault)."
                                 ))
                                 finding_id_seq += 1
+                                break  # one finding per line
 
                     # 2. Check SQL Injection Vectors
                     for pattern, title, severity in cls.SQLI_PATTERNS:

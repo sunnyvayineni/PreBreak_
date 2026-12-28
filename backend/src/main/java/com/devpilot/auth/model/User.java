@@ -56,7 +56,7 @@ public class User {
         this.fullName = fullName;
         this.authProvider = authProvider != null ? authProvider : "LOCAL";
         this.subscriptionPlan = subscriptionPlan != null ? subscriptionPlan : "FREE";
-        this.roles = roles != null ? roles : new HashSet<>();
+        this.roles = mutable(roles);
     }
 
     @PrePersist
@@ -105,7 +105,12 @@ public class User {
     public void setSubscriptionExpiresAt(LocalDateTime subscriptionExpiresAt) { this.subscriptionExpiresAt = subscriptionExpiresAt; }
 
     public Set<Role> getRoles() { return roles; }
-    public void setRoles(Set<Role> roles) { this.roles = roles; }
+    public void setRoles(Set<Role> roles) { this.roles = mutable(roles); }
+
+    /** Hibernate changes this collection in place, so a read-only one such as Set.of() must be copied. */
+    private static Set<Role> mutable(Set<Role> roles) {
+        return roles != null ? new HashSet<>(roles) : new HashSet<>();
+    }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

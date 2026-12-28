@@ -4,6 +4,7 @@ import com.devpilot.auth.dto.AuthDTOs.*;
 import com.devpilot.auth.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -38,38 +39,27 @@ public class AuthController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(401).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.status(401).body(Map.of("error", "Invalid email/mobile or password credentials."));
+            return ResponseEntity.status(401).body(Map.of("error", "The email, mobile number or password is not correct."));
         }
     }
 
-    @PostMapping("/oauth/{provider}")
-    public ResponseEntity<?> oauthLogin(
-            @PathVariable String provider,
-            @RequestBody OAuthLoginRequest request) {
+    @PostMapping("/password")
+    public ResponseEntity<?> changePassword(@Valid @RequestBody ChangePasswordRequest request, Authentication authentication) {
         try {
-            request.setProvider(provider);
-            AuthResponse response = authService.oauthLogin(request);
-            return ResponseEntity.ok(response);
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body(Map.of("error", "OAuth authorization error: " + e.getMessage()));
-        }
-    }
-
-    @PostMapping("/subscribe")
-    public ResponseEntity<?> subscribePlan(@RequestBody SubscriptionRequest request) {
-        try {
-            AuthResponse response = authService.subscribePlan(request);
-            return ResponseEntity.ok(Map.of(
-                    "status", "SUCCESS",
-                    "message", "Subscription successfully activated!",
-                    "plan", response.getSubscriptionPlan(),
-                    "email", response.getEmail(),
-                    "user", response
-            ));
+            authService.changePassword(authentication.getName(), request);
+            return ResponseEntity.ok(Map.of("status", "CHANGED"));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body(Map.of("error", "Subscription processing failed: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/delete-account")
+    public ResponseEntity<?> deleteAccount(@Valid @RequestBody DeleteAccountRequest request, Authentication authentication) {
+        try {
+            authService.deleteAccount(authentication.getName(), request.getPassword());
+            return ResponseEntity.ok(Map.of("status", "DELETED"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 }

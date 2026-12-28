@@ -3,95 +3,140 @@
 @tailwind utilities;
 
 :root {
-  --background: #F8FAFC;
-  --foreground: #1E293B;
+  color-scheme: light;
+  --page: 240 243 250;
+  --sheet: 255 255 255;
+  --sunken: 230 235 246;
+  --line: 209 217 235;
+  --ink: 16 25 58;
+  --body: 62 73 107;
+  --faint: 88 100 134;
+  --violet: 84 72 214;
+  --on-violet: 255 255 255;
+  --current: 10 122 142;
+  --crack: 200 32 58;
+  --warn: 146 84 0;
+  --safe: 8 110 75;
+  --night: 16 25 58;
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-size: 15px;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
-  background-attachment: fixed;
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: 12 17 38;
+  --sheet: 20 27 56;
+  --sunken: 30 39 76;
+  --line: 48 59 103;
+  --ink: 236 240 252;
+  --body: 187 196 224;
+  --faint: 148 159 195;
+  --violet: 152 144 255;
+  --on-violet: 14 18 48;
+  --current: 78 214 232;
+  --crack: 255 124 142;
+  --warn: 245 184 92;
+  --safe: 94 214 160;
+  --night: 8 12 29;
 }
 
-/* Subtle Technical Grid Background */
-.bg-grid-technical {
-  background-size: 32px 32px;
-  background-image: 
-    linear-gradient(to right, rgba(30, 41, 59, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(30, 41, 59, 0.035) 1px, transparent 1px);
-}
-
-.bg-dots-technical {
-  background-size: 24px 24px;
-  background-image: radial-gradient(rgba(30, 41, 59, 0.07) 1px, transparent 1px);
-}
-
-/* Soft Crisp Clean Card Style */
-.glass-card {
-  background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
-}
-
-.glass-card-hover {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.glass-card-hover:hover {
-  background: #FFFFFF;
-  border-color: #CBD5E1;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
-}
-
-/* Custom Sleek Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #F1F5F9;
-}
-::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
-}
-
-/* Ripple Glow Effect on Impacted Nodes */
-@keyframes impactPulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5);
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
   }
-  70% {
-    box-shadow: 0 0 0 10px rgba(220, 38, 38, 0);
+  body {
+    @apply bg-page text-body font-sans text-[15px] leading-relaxed antialiased;
   }
-  100% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+  /* Headings use the wide cut of the typeface */
+  h1,
+  h2,
+  h3 {
+    @apply text-ink;
+    font-stretch: 112%;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--violet));
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(8 12 29 / 0.55);
+  }
+  code {
+    @apply font-mono text-[0.9em];
   }
 }
 
-.animate-impact-pulse {
-  animation: impactPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-main {
+    @apply btn bg-violet text-on-violet hover:bg-violet/85;
+  }
+  .btn-quiet {
+    @apply btn border border-line bg-sheet text-ink hover:bg-sunken;
+  }
+  .link {
+    @apply font-semibold text-violet underline-offset-4 hover:underline;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-sheet px-3 py-2 text-sm text-ink placeholder:text-faint;
+  }
+  .panel {
+    @apply rounded-xl border border-line bg-sheet;
+  }
 }
 
-/* Crisp Clean Typography */
-.gradient-text-primary {
-  background: linear-gradient(180deg, #0F172A 0%, #334155 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* A change travels outward from the component along its cracks */
+@keyframes crack {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.crack-line {
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: crack 420ms ease-out forwards;
 }
 
-.gradient-text-accent {
-  background: linear-gradient(180deg, #0F172A 0%, #475569 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+@media (prefers-reduced-motion: reduce) {
+  .crack-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.react-flow {
+  --xy-background-color: transparent;
+}
+.react-flow__node {
+  cursor: pointer;
+}
+.react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+.react-flow__controls-button {
+  background: rgb(var(--sheet)) !important;
+  border-color: rgb(var(--line)) !important;
+  color: rgb(var(--ink)) !important;
+}
+.react-flow__controls-button svg {
+  fill: currentColor !important;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
 }

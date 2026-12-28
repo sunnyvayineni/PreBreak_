@@ -1,0 +1,23 @@
+name: PreBreak
+description: Reports what a pull request breaks and which endpoints, screens and tests it affects.
+inputs:
+  fail-on:
+    description: Fail the check on "block" (breaking changes), "review" or "never"
+    default: block
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+    - shell: bash
+      run: pip install --quiet "pydantic>=2.6" "networkx>=3.2.1"
+    - shell: bash
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+        BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
+      run: |
+        python "$GITHUB_ACTION_PATH/analysis-service/cli.py" --base "origin/$BASE_REF" \
+          --fail-on "$FAIL_ON" --output "$RUNNER_TEMP/prebreak.md" || code=$?
+        [ -f "$RUNNER_TEMP/prebreak.md" ] && cat "$RUNNER_TEMP/prebreak.md" >> "$GITHUB_STEP_SUMMARY"
+        exit "${code:-0}"

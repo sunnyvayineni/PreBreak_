@@ -14,39 +14,45 @@ class TestAnalyzer:
         findings: List[Finding] = []
         finding_id_seq = 1
 
-        services = [n for n in all_nodes if n.layer == LayerType.SERVICE]
-        controllers = [n for n in all_nodes if n.layer == LayerType.API]
-        tests = [n for n in all_nodes if n.layer == LayerType.TEST]
+        # Coverage is judged per file: a test that reaches a class also covers its methods
+        tested_files = set()
+        for test in (n for n in all_nodes if n.layer == LayerType.TEST and n.id in g):
+            for target in g.neighbors(test.id):
+                tested_files.add(g.nodes[target].get("file_path"))
 
-        tested_components = set()
-        for test in tests:
-            if test.id in g:
-                for target in g.neighbors(test.id):
-                    tested_components.add(target)
+        def by_file(layer: LayerType) -> Dict[str, GraphNode]:
+            files: Dict[str, GraphNode] = {}
+            for n in all_nodes:
+                if n.layer == layer:
+                    files.setdefault(n.file_path, n)
+            return files
 
-        # Check uncovered critical business services
-        uncovered_services = [s for s in services if s.id not in tested_components]
+        services = by_file(LayerType.SERVICE)
+        controllers = by_file(LayerType.API)
 
-        for s in uncovered_services:
+        for path, s in services.items():
+            if path in tested_files:
+                continue
+            members = {n.id for n in all_nodes if n.file_path == path}
+            callers = {p for m in members if m in g for p in g.predecessors(m)} - members
             findings.append(Finding(
                 id=f"TEST-{finding_id_seq:04d}",
                 category=FindingCategory.TESTING,
-                severity=FindingSeverity.HIGH if len(list(g.predecessors(s.id))) > 3 else FindingSeverity.MEDIUM,
+                severity=FindingSeverity.HIGH if len(callers) > 3 else FindingSeverity.MEDIUM,
                 title=f"Missing Unit/Integration Tests for `{s.label}`",
-                file_path=s.file_path,
+                file_path=path,
                 line_number=s.line_number,
-                evidence=f"Service `{s.label}` has {len(list(g.predecessors(s.id)))} dependent callers but 0 associated test suites.",
+                evidence=f"`{path}` has {len(callers)} dependent callers but no test reaches it.",
                 explanation="Modifications to untested core services propagate regressions directly to runtime users.",
-                remediation=f"Create a unit test suite (e.g. `{s.label}Test`) mocking repository dependencies."
+                remediation="Create a unit test suite for this file, mocking its repository and network dependencies."
             ))
             finding_id_seq += 1
 
         # Calculate test score (0-100)
-        total_critical = len(services) + len(controllers)
-        if total_critical == 0:
+        critical_files = set(services) | set(controllers)
+        if not critical_files:
             test_score = 80
         else:
-            covered_ratio = len(tested_components) / max(total_critical, 1)
-            test_score = int(min(100, max(20, covered_ratio * 100)))
+            test_score = int(max(20, 100 * len(critical_files & tested_files) / len(critical_files)))
 
         return findings, test_score

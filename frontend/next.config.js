@@ -1,21 +1,48 @@
 /** @type {import('next').NextConfig} */
-const backendUrl = process.env.BACKEND_API_URL || 'http://backend:8080/api';
-const analysisUrl = process.env.ANALYSIS_SERVICE_URL || 'http://analysis-service:8000';
+// Rewrites are fixed at build time; the Dockerfile sets these to the compose service names
+const backendUrl = process.env.BACKEND_API_URL || 'http://127.0.0.1:8080/api';
+const analysisUrl = process.env.ANALYSIS_SERVICE_URL || 'http://127.0.0.1:8000';
 
-const nextConfig = {
+const moved = {
+  'pr-inspector': 'review',
+  'api-contract': 'api',
+  'db-migration': 'database',
+  architecture: 'map',
+  findings: 'code',
+  'code-viewer': 'code',
+  assistant: 'ask',
+  reports: 'report',
+  billing: '',
+};
+
+module.exports = {
   reactStrictMode: true,
+  poweredByHeader: false,
+  // Archives of up to 100 MB pass through the proxy
+  experimental: { proxyClientMaxBodySize: '110mb' },
   async rewrites() {
     return [
+      { source: '/api/backend/:path*', destination: `${backendUrl}/:path*` },
+      { source: '/api/analysis/:path*', destination: `${analysisUrl}/:path*` },
+    ];
+  },
+  async redirects() {
+    return Object.entries(moved).map(([from, to]) => ({
+      source: `/dashboard/${from}`,
+      destination: `/dashboard/${to}`,
+      permanent: false,
+    }));
+  },
+  async headers() {
+    return [
       {
-        source: '/api/backend/:path*',
-        destination: `${backendUrl}/:path*`,
-      },
-      {
-        source: '/api/analysis/:path*',
-        destination: `${analysisUrl}/:path*`,
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
       },
     ];
   },
 };
-
-module.exports = nextConfig;

@@ -1,0 +1,141 @@
+{
+ "nodes": [
+  {
+   "id": "class:src/test/java/com/shopsphere/OrderServiceTest.java#OrderServiceTest",
+   "label": "OrderServiceTest",
+   "file_path": "src/test/java/com/shopsphere/OrderServiceTest.java",
+   "node_type": "TEST_CASE",
+   "layer": "TEST",
+   "line_number": 17
+  },
+  {
+   "id": "method:src/test/java/com/shopsphere/OrderServiceTest.java#testOrderCreation",
+   "label": "testOrderCreation()",
+   "file_path": "src/test/java/com/shopsphere/OrderServiceTest.java",
+   "node_type": "TEST_CASE",
+   "layer": "TEST",
+   "line_number": 20
+  },
+  {
+   "id": "class:src/main/java/com/shopsphere/model/Order.java#Order",
+   "label": "Order",
+   "file_path": "src/main/java/com/shopsphere/model/Order.java",
+   "node_type": "DB_ENTITY",
+   "layer": "MODEL",
+   "line_number": 9
+  },
+  {
+   "id": "class:src/main/java/com/shopsphere/service/OrderService.java#OrderService",
+   "label": "OrderService",
+   "file_path": "src/main/java/com/shopsphere/service/OrderService.java",
+   "node_type": "CLASS",
+   "layer": "SERVICE",
+   "line_number": 14
+  },
+  {
+   "id": "method:src/main/java/com/shopsphere/service/OrderService.java#processOrder",
+   "label": "processOrder()",
+   "file_path": "src/main/java/com/shopsphere/service/OrderService.java",
+   "node_type": "METHOD",
+   "layer": "SERVICE",
+   "line_number": 35
+  },
+  {
+   "id": "class:src/main/java/com/shopsphere/controller/OrderController.java#OrderController",
+   "label": "OrderController",
+   "file_path": "src/main/java/com/shopsphere/controller/OrderController.java",
+   "node_type": "CLASS",
+   "layer": "API",
+   "line_number": 12
+  },
+  {
+   "id": "method:src/main/java/com/shopsphere/controller/OrderController.java#checkout",
+   "label": "POST /api/v1/orders/checkout",
+   "file_path": "src/main/java/com/shopsphere/controller/OrderController.java",
+   "node_type": "API_ENDPOINT",
+   "layer": "API",
+   "line_number": 21
+  },
+  {
+   "id": "method:src/main/java/com/shopsphere/controller/OrderController.java#getOrder",
+   "label": "GET /api/v1/orders/{orderId}",
+   "file_path": "src/main/java/com/shopsphere/controller/OrderController.java",
+   "node_type": "API_ENDPOINT",
+   "layer": "API",
+   "line_number": 32
+  },
+  {
+   "id": "func:frontend/src/components/CheckoutButton.tsx#CheckoutButton",
+   "label": "<CheckoutButton />",
+   "file_path": "frontend/src/components/CheckoutButton.tsx",
+   "node_type": "FRONTEND_COMPONENT",
+   "layer": "FRONTEND",
+   "line_number": 4
+  },
+  {
+   "id": "func:frontend/src/components/CheckoutButton.tsx#handleCheckout",
+   "label": "handleCheckout()",
+   "file_path": "frontend/src/components/CheckoutButton.tsx",
+   "node_type": "FUNCTION",
+   "layer": "FRONTEND",
+   "line_number": 8
+  }
+ ],
+ "edges": [
+  {
+   "source": "class:src/test/java/com/shopsphere/OrderServiceTest.java#OrderServiceTest",
+   "target": "method:src/test/java/com/shopsphere/OrderServiceTest.java#testOrderCreation",
+   "edge_type": "TESTS"
+  },
+  {
+   "source": "class:src/test/java/com/shopsphere/OrderServiceTest.java#OrderServiceTest",
+   "target": "class:src/main/java/com/shopsphere/model/Order.java#Order",
+   "edge_type": "DEPENDS_ON"
+  },
+  {
+   "source": "class:src/main/java/com/shopsphere/service/OrderService.java#OrderService",
+   "target": "method:src/main/java/com/shopsphere/service/OrderService.java#processOrder",
+   "edge_type": "CALLS"
+  },
+  {
+   "source": "class:src/main/java/com/shopsphere/service/OrderService.java#OrderService",
+   "target": "class:src/main/java/com/shopsphere/model/Order.java#Order",
+   "edge_type": "DEPENDS_ON"
+  },
+  {
+   "source": "method:src/main/java/com/shopsphere/controller/OrderController.java#checkout",
+   "target": "class:src/main/java/com/shopsphere/controller/OrderController.java#OrderController",
+   "edge_type": "DEPENDS_ON"
+  },
+  {
+   "source": "method:src/main/java/com/shopsphere/controller/OrderController.java#getOrder",
+   "target": "class:src/main/java/com/shopsphere/controller/OrderController.java#OrderController",
+   "edge_type": "DEPENDS_ON"
+  },
+  {
+   "source": "class:src/main/java/com/shopsphere/controller/OrderController.java#OrderController",
+   "target": "class:src/main/java/com/shopsphere/service/OrderService.java#OrderService",
+   "edge_type": "DEPENDS_ON"
+  },
+  {
+   "source": "class:src/main/java/com/shopsphere/controller/OrderController.java#OrderController",
+   "target": "class:src/main/java/com/shopsphere/model/Order.java#Order",
+   "edge_type": "DEPENDS_ON"
+  },
+  {
+   "source": "func:frontend/src/components/CheckoutButton.tsx#CheckoutButton",
+   "target": "func:frontend/src/components/CheckoutButton.tsx#handleCheckout",
+   "edge_type": "CALLS"
+  },
+  {
+   "source": "func:frontend/src/components/CheckoutButton.tsx#CheckoutButton",
+   "target": "method:src/main/java/com/shopsphere/controller/OrderController.java#checkout",
+   "edge_type": "USES"
+  },
+  {
+   "source": "class:src/test/java/com/shopsphere/OrderServiceTest.java#OrderServiceTest",
+   "target": "class:src/main/java/com/shopsphere/service/OrderService.java#OrderService",
+   "edge_type": "TESTS"
+  }
+ ]
+}

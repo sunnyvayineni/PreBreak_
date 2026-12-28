@@ -49,6 +49,7 @@ class QualityAnalyzer:
                 func_loc = 0
                 nesting_depth = 0
                 max_nesting = 0
+                reported = False
 
                 for idx, line in enumerate(lines):
                     l_str = line.strip()
@@ -60,6 +61,7 @@ class QualityAnalyzer:
                         func_start_line = idx + 1
                         func_loc = 0
                         max_nesting = 0
+                        reported = False
 
                     if "{" in line or ":" in line:
                         nesting_depth += line.count("{")
@@ -70,7 +72,7 @@ class QualityAnalyzer:
                     func_loc += 1
 
                     # 3. Check Deep Nesting (depth > 4)
-                    if max_nesting >= 5 and func_name:
+                    if max_nesting >= 5 and func_name and not reported:
                         findings.append(Finding(
                             id=f"QUAL-{finding_id_seq:04d}",
                             category=FindingCategory.QUALITY,
@@ -83,7 +85,7 @@ class QualityAnalyzer:
                             remediation="Refactor with guard clauses, early returns, or extract helper methods."
                         ))
                         finding_id_seq += 1
-                        max_nesting = 0 # reset to avoid duplicate reporting
+                        reported = True # one finding per function
 
                     # 4. Check Duplicate String Literals / Magic Strings
                     if len(l_str) > 20 and '"' in l_str and not l_str.startswith("//") and not l_str.startswith("#"):

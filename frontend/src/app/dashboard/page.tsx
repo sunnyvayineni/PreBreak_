@@ -1,297 +1,154 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { Header } from '@/components/Header';
-import {
-  SHOPSPHERE_PROJECT,
-  SHOPSPHERE_HEALTH,
-  SHOPSPHERE_FINDINGS,
-} from '@/lib/api';
-import {
-  Layers,
-  FileCode2,
-  Share2,
-  ShieldAlert,
-  Zap,
-  ArrowRight,
-  CheckCircle2,
-  Flame,
-  AlertTriangle,
-  Sparkles,
-  GitBranch,
-} from 'lucide-react';
+import { Database, GitPullRequest, PlugZap, Zap } from 'lucide-react';
+import { codeLink, impactLink, Page, Severity } from '@/components/ui';
+import { WithAnalysis } from '@/components/WithAnalysis';
+import { nameOf, mostUsed } from '@/lib/graph';
+import { useProject } from '@/lib/project';
 
-export default function DashboardOverviewPage() {
-  const [project] = useState(SHOPSPHERE_PROJECT);
-  const [health] = useState(SHOPSPHERE_HEALTH);
-  const [findings] = useState(SHOPSPHERE_FINDINGS);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+const STARTS = [
+  { href: '/dashboard/impact', icon: Zap, title: 'I want to edit some code', text: 'See what depends on it first' },
+  { href: '/dashboard/review', icon: GitPullRequest, title: 'I have a pull request', text: 'Find out if it breaks anything' },
+  { href: '/dashboard/api', icon: PlugZap, title: 'I have a new API version', text: 'Check the clients still work' },
+  { href: '/dashboard/database', icon: Database, title: 'I have a SQL migration', text: 'Check it is safe to run' },
+];
 
-  const handleReanalyze = () => {
-    setIsAnalyzing(true);
-    setTimeout(() => {
-      setIsAnalyzing(false);
-    }, 1500);
-  };
+const ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
-  const getHealthColor = (score: number) => {
-    if (score >= 80) return 'text-success border-success/30 bg-success/10';
-    if (score >= 60) return 'text-warning border-warning/30 bg-warning/10';
-    return 'text-danger border-danger/30 bg-danger/10';
-  };
-
+export default function OverviewPage() {
+  const { user, project, projects } = useProject();
   return (
-    <div className="flex-1 pb-16">
-      <Header
-        title="Project Workspace: ShopSphere"
-        subtitle="AI-Powered Codebase Overview & Engineering Health Assessment"
-        onReanalyze={handleReanalyze}
-        isAnalyzing={isAnalyzing}
-      />
-
-      <div className="p-8 space-y-8 max-w-7xl mx-auto">
-        {/* Project Header Banner */}
-        <div className="p-6 rounded-2xl bg-card border border-border shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
-          <div className="space-y-2 z-10">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-accent/10 text-accent font-mono text-[10px] font-bold uppercase border border-accent/20">
-                Active Repository
-              </span>
-              <span className="text-xs text-mutedText font-mono flex items-center gap-1">
-                <GitBranch className="w-3 h-3" /> main
-              </span>
-            </div>
-            <h2 className="text-2xl font-extrabold text-primaryText tracking-tight">
-              {project.name}
-            </h2>
-            <p className="text-xs text-secondaryText max-w-xl">
-              {project.description}
-            </p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              {['Java 17', 'Spring Boot 3', 'TypeScript', 'React', 'PostgreSQL', 'Docker'].map((tech) => (
-                <span
-                  key={tech}
-                  className="px-2 py-0.5 rounded bg-tertiary border border-border text-[10px] font-mono text-secondaryText"
-                >
-                  {tech}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 z-10">
-            <div className="text-right">
-              <div className="text-[11px] font-mono uppercase text-mutedText">Engineering Health</div>
-              <div className="text-4xl font-mono font-extrabold text-primaryText">
-                {health.overall_score}
-                <span className="text-sm font-normal text-mutedText">/100</span>
-              </div>
-            </div>
-            <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center font-mono font-bold text-xl ${getHealthColor(health.overall_score)}`}>
-              B+
-            </div>
-          </div>
-        </div>
-
-        {/* 🌟 3-Step Visual Quick Start Guide: "How PreBreak Works" */}
-        <div className="p-6 rounded-2xl bg-card border border-accent/25 shadow-sm space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
-            <div>
-              <div className="text-xs font-mono uppercase font-bold text-accent flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-accent" />
-                <span>How to Use PreBreak in 3 Simple Steps</span>
-              </div>
-              <h3 className="text-base font-bold text-primaryText mt-0.5">
-                Protect Your Codebase from Breaking Changes Before Merging Code
-              </h3>
-            </div>
-            <Link
-              href="/dashboard/impact"
-              className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm shrink-0"
-            >
-              <Zap className="w-3.5 h-3.5" />
-              <span>Launch Simulator</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+    <Page
+      title={project.name}
+      lead={project.description || undefined}
+      actions={
+        <Link href="/dashboard/report" className="btn-quiet">
+          Open report
+        </Link>
+      }
+    >
+      <section aria-labelledby="start">
+        <h2 id="start" className="text-lg font-bold">
+          What are you about to do?
+        </h2>
+        <div className="mt-3 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+          {STARTS.map(({ href, icon: Icon, title, text }) => (
+            <Link key={href} href={href} className="group bg-sheet p-5 transition-colors hover:bg-violet hover:text-on-violet focus-visible:relative">
+              <Icon className="h-5 w-5 text-violet group-hover:text-on-violet" aria-hidden />
+              <span className="mt-3 block font-bold text-ink group-hover:text-on-violet">{title}</span>
+              <span className="mt-0.5 block text-sm">{text}</span>
             </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Step 1 */}
-            <div className="p-4 rounded-xl bg-secondary border border-border space-y-2">
-              <div className="w-7 h-7 rounded-lg bg-accent text-white font-bold text-xs flex items-center justify-center font-mono">
-                1
-              </div>
-              <h4 className="text-xs font-bold text-primaryText">Pick What You Want to Change</h4>
-              <p className="text-[12px] text-secondaryText leading-relaxed">
-                Choose any Java class, REST API endpoint, or React component you plan to modify (e.g. <code className="px-1 py-0.5 bg-tertiary rounded text-[11px] font-mono">OrderService</code>).
-              </p>
-            </div>
-
-            {/* Step 2 */}
-            <div className="p-4 rounded-xl bg-secondary border border-border space-y-2">
-              <div className="w-7 h-7 rounded-lg bg-accent text-white font-bold text-xs flex items-center justify-center font-mono">
-                2
-              </div>
-              <h4 className="text-xs font-bold text-primaryText">See What Could Break (Blast Radius)</h4>
-              <p className="text-[12px] text-secondaryText leading-relaxed">
-                PreBreak calculates upstream callers, downstream database tables, affected UI buttons, and broken unit tests in real time.
-              </p>
-            </div>
-
-            {/* Step 3 */}
-            <div className="p-4 rounded-xl bg-secondary border border-border space-y-2">
-              <div className="w-7 h-7 rounded-lg bg-accent text-white font-bold text-xs flex items-center justify-center font-mono">
-                3
-              </div>
-              <h4 className="text-xs font-bold text-primaryText">Fix & Ship with 100% Confidence</h4>
-              <p className="text-[12px] text-secondaryText leading-relaxed">
-                Follow the pre-change safety checklist, verify API backward compatibility, run test suites, and merge without breaking production!
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
+      </section>
 
-        {/* Quick Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-xl bg-card border border-border space-y-2">
-            <div className="flex items-center justify-between text-mutedText">
-              <span className="text-xs font-mono uppercase">Scanned Files</span>
-              <FileCode2 className="w-4 h-4 text-accent" />
-            </div>
-            <div className="text-2xl font-mono font-bold text-primaryText">{project.totalFiles}</div>
-            <div className="text-[11px] text-secondaryText">Java & TypeScript ASTs</div>
-          </div>
-
-          <div className="p-5 rounded-xl bg-card border border-border space-y-2">
-            <div className="flex items-center justify-between text-mutedText">
-              <span className="text-xs font-mono uppercase">Extracted Symbols</span>
-              <Layers className="w-4 h-4 text-info" />
-            </div>
-            <div className="text-2xl font-mono font-bold text-primaryText">{project.totalComponents}</div>
-            <div className="text-[11px] text-secondaryText">Classes, APIs, Entities & Tests</div>
-          </div>
-
-          <div className="p-5 rounded-xl bg-card border border-border space-y-2">
-            <div className="flex items-center justify-between text-mutedText">
-              <span className="text-xs font-mono uppercase">Mapped Dependencies</span>
-              <Share2 className="w-4 h-4 text-warning" />
-            </div>
-            <div className="text-2xl font-mono font-bold text-primaryText">{project.totalDependencies}</div>
-            <div className="text-[11px] text-secondaryText">Multi-Tier Graph Edges</div>
-          </div>
-
-          <div className="p-5 rounded-xl bg-card border border-border space-y-2">
-            <div className="flex items-center justify-between text-mutedText">
-              <span className="text-xs font-mono uppercase">Static Findings</span>
-              <ShieldAlert className="w-4 h-4 text-danger" />
-            </div>
-            <div className="text-2xl font-mono font-bold text-primaryText">{findings.length}</div>
-            <div className="text-[11px] text-danger font-medium">1 Critical Secret Vector</div>
-          </div>
-        </div>
-
-        {/* Change Impact Callout Banner */}
-        <div className="p-6 rounded-2xl bg-gradient-to-r from-accent/15 via-tertiary to-secondary border border-accent/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-accent text-xs font-bold font-mono uppercase">
-              <Zap className="w-4 h-4" />
-              <span>Flagship Capability</span>
-            </div>
-            <h3 className="text-lg font-bold text-primaryText">
-              Simulate Change Impact on `OrderService.java`
-            </h3>
-            <p className="text-xs text-secondaryText max-w-xl">
-              Inspect cascading ripples across OrderController, PaymentService, and downstream UI checkout flows before making a code change.
-            </p>
-          </div>
-
-          <Link
-            href="/dashboard/impact"
-            className="px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white font-semibold text-xs shadow-lg shadow-accent/25 transition-all flex items-center gap-2 whitespace-nowrap"
-          >
-            <span>Launch Impact Simulator</span>
-            <ArrowRight className="w-4 h-4" />
+      {projects.length === 0 && (
+        <p className="rounded-xl bg-violet/10 px-5 py-4 text-ink">
+          You are looking at the demo shop.{' '}
+          <Link href={user ? '/dashboard/projects' : '/signup'} className="link">
+            {user ? 'Import your own code' : 'Create an account to import your own code'}
           </Link>
-        </div>
+          .
+        </p>
+      )}
 
-        {/* Engineering Health Breakdown Matrix */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 p-6 rounded-2xl bg-card border border-border space-y-6">
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <h3 className="text-sm font-bold text-primaryText">Engineering Health Breakdown</h3>
-                <p className="text-[11px] text-mutedText">Deterministic metric scores derived from AST analysis</p>
-              </div>
-              <span className="text-xs font-mono text-accent">Rule-Based Metrics</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {[
-                { name: 'Architecture & Modularity', score: health.architecture, desc: 'Layer isolation & circularity' },
-                { name: 'Code Quality & Smells', score: health.code_quality, desc: 'Complexity & coupling factors' },
-                { name: 'Static Security', score: health.security, desc: 'Credential leakage & injection safety' },
-                { name: 'Test Intelligence', score: health.testing, desc: 'Automated test mapping coverage' },
-                { name: 'Performance Profile', score: health.performance, desc: 'N+1 query & collection efficiency' },
-                { name: 'Maintainability Index', score: health.maintainability, desc: 'Composite refactoring readiness' },
-              ].map((item) => (
-                <div key={item.name} className="p-4 rounded-xl bg-secondary border border-border space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-primaryText">{item.name}</span>
-                    <span className="text-xs font-mono font-bold text-primaryText">{item.score}/100</span>
-                  </div>
-                  <div className="w-full h-1.5 bg-tertiary rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-accent rounded-full transition-all duration-500"
-                      style={{ width: `${item.score}%` }}
-                    />
-                  </div>
-                  <div className="text-[10px] text-mutedText">{item.desc}</div>
+      <WithAnalysis>
+        {(analysis, project) => {
+          const { health } = analysis;
+          const problems = [...analysis.findings].sort((a, b) => ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity));
+          const popular = mostUsed(analysis.nodes, analysis.edges, 6);
+          const scores = [
+            { name: 'Structure', value: health.architecture, hint: 'Parts that depend on each other in circles' },
+            { name: 'Code quality', value: health.code_quality, hint: 'Very large files and deeply nested code' },
+            { name: 'Security', value: health.security, hint: 'Leaked keys, unsafe SQL and open settings' },
+            { name: 'Tests', value: health.testing, hint: 'Share of services and endpoints a test reaches' },
+            { name: 'Performance', value: health.performance, hint: 'Database queries inside loops' },
+          ];
+          return (
+            <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
+              <section className="panel min-w-0 p-5 sm:p-6" aria-labelledby="problems">
+                <div className="flex items-baseline justify-between gap-4">
+                  <h2 id="problems" className="text-lg font-bold">
+                    {problems.length === 0 ? 'No problems found' : `${problems.length} problem${problems.length === 1 ? '' : 's'} to look at`}
+                  </h2>
+                  {problems.length > 0 && (
+                    <Link href="/dashboard/code" className="link text-sm">
+                      See all
+                    </Link>
+                  )}
                 </div>
-              ))}
-            </div>
-          </div>
+                <ul className="mt-3 divide-y divide-line">
+                  {problems.slice(0, 6).map((f) => (
+                    <li key={f.id}>
+                      <Link href={codeLink(f.file_path, f.line_number)} className="group -mx-2 flex items-start gap-3 rounded-lg px-2 py-3 hover:bg-sunken">
+                        <span className="w-16 shrink-0">
+                          <Severity level={f.severity} />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-ink">{f.title.replace(/`/g, '')}</span>
+                          <span className="block truncate text-xs text-faint">
+                            {f.file_path}, line {f.line_number}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
 
-          {/* Top Priority Findings Preview */}
-          <div className="p-6 rounded-2xl bg-card border border-border space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <h3 className="text-sm font-bold text-primaryText">Priority Findings</h3>
-                <p className="text-[11px] text-mutedText">Immediate attention required</p>
-              </div>
-              <Link href="/dashboard/findings" className="text-xs text-accent hover:underline">
-                View All
-              </Link>
-            </div>
-
-            <div className="space-y-3">
-              {findings.slice(0, 3).map((f) => (
-                <div
-                  key={f.id}
-                  className="p-3.5 rounded-xl bg-secondary border border-border hover:border-border/80 space-y-2 text-xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded uppercase ${
-                        f.severity === 'CRITICAL'
-                          ? 'bg-danger/20 text-danger'
-                          : f.severity === 'HIGH'
-                          ? 'bg-warning/20 text-warning'
-                          : 'bg-info/20 text-info'
-                      }`}
-                    >
-                      {f.severity}
+              <div className="min-w-0 space-y-6">
+                <section className="panel p-5 sm:p-6" aria-labelledby="health">
+                  <div className="flex items-baseline justify-between">
+                    <h2 id="health" className="text-lg font-bold">
+                      Health
+                    </h2>
+                    <span className="text-2xl font-bold tabular-nums text-ink">
+                      {health.overall_score}
+                      <span className="text-sm font-medium text-faint"> of 100</span>
                     </span>
-                    <span className="font-mono text-[10px] text-mutedText">{f.category}</span>
                   </div>
-                  <div className="font-semibold text-primaryText leading-snug">{f.title}</div>
-                  <div className="font-mono text-[10px] text-mutedText truncate">{f.file_path}</div>
-                </div>
-              ))}
+                  <ul className="mt-4 space-y-3">
+                    {scores.map((s) => (
+                      <li key={s.name}>
+                        <div className="flex justify-between text-sm">
+                          <span className="font-semibold text-ink">{s.name}</span>
+                          <span className="tabular-nums">{s.value}</span>
+                        </div>
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
+                          <div className={`h-full rounded-full ${s.value >= 80 ? 'bg-safe' : s.value >= 50 ? 'bg-warn' : 'bg-crack'}`} style={{ width: `${s.value}%` }} />
+                        </div>
+                        <p className="mt-1 text-xs text-faint">{s.hint}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section className="panel p-5 sm:p-6" aria-labelledby="popular">
+                  <h2 id="popular" className="text-lg font-bold">
+                    Change these with care
+                  </h2>
+                  <p className="mt-1 text-sm">Most of {project.name} depends on them.</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {popular.map((n) => (
+                      <Link key={n.id} href={impactLink(n.id)} title={n.file_path} className="rounded-lg bg-sunken px-3 py-1.5 text-sm font-semibold text-ink hover:bg-line">
+                        {nameOf(n)}
+                      </Link>
+                    ))}
+                    {popular.length === 0 && <p className="text-sm text-faint">No links between components were found.</p>}
+                  </div>
+                </section>
+
+                <p className="px-1 text-sm text-faint">
+                  Read {analysis.total_files} files and found {analysis.total_components} components with {analysis.total_dependencies} links
+                  between them. Mostly {analysis.primary_language}.
+                </p>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
+          );
+        }}
+      </WithAnalysis>
+    </Page>
   );
 }

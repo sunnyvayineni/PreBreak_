@@ -1,17 +1,16 @@
 import React from 'react';
-import { Sidebar } from '@/components/Sidebar';
+import type { Metadata } from 'next';
+import { Shell } from '@/components/Shell';
+import { ProjectProvider } from '@/lib/project';
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const metadata: Metadata = { title: 'Dashboard' };
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-background text-primaryText">
-      <Sidebar />
-      <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+    <ProjectProvider>
+      <Shell>
         {children}
-      </main>
-    </div>
+      </Shell>
+    </ProjectProvider>
   );
 }

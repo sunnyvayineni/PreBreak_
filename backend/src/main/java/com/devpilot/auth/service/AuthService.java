@@ -6,6 +6,7 @@ import com.devpilot.auth.model.User;
 import com.devpilot.auth.repository.UserRepository;
 import com.devpilot.auth.security.CustomUserDetails;
 import com.devpilot.auth.security.JwtTokenProvider;
+import com.devpilot.project.repository.ProjectRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -15,33 +16,43 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final ProjectRepository projectRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider tokenProvider;
 
     public AuthService(UserRepository userRepository,
+                       ProjectRepository projectRepository,
                        PasswordEncoder passwordEncoder,
                        AuthenticationManager authenticationManager,
                        JwtTokenProvider tokenProvider) {
         this.userRepository = userRepository;
+        this.projectRepository = projectRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.tokenProvider = tokenProvider;
     }
 
+    /** "+91 98765-43210" and "+919876543210" are the same number; blank means no number. */
+    static String normalizePhone(String raw) {
+        if (raw == null) return null;
+        String digits = raw.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) return null;
+        return raw.trim().startsWith("+") ? "+" + digits : digits;
+    }
+
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : null;
-        String phone = request.getPhoneNumber() != null ? request.getPhoneNumber().trim() : null;
+        String phone = normalizePhone(request.getPhoneNumber());
 
         if ((email == null || email.isBlank()) && (phone == null || phone.isBlank())) {
             throw new IllegalArgumentException("Either email address or mobile number is required to create an account.");
@@ -65,7 +76,7 @@ public class AuthService {
                 .email(email)
                 .phoneNumber(phone)
                 .password(passwordEncoder.encode(request.getPassword()))
-                .authProvider(request.getAuthProvider() != null ? request.getAuthProvider() : "LOCAL")
+                .authProvider("LOCAL")
                 .subscriptionPlan("FREE")
                 .roles(Set.of(Role.ROLE_USER))
                 .build();
@@ -103,7 +114,8 @@ public class AuthService {
         // Find user by either email or mobile number
         User user = userRepository.findByEmail(identifier.toLowerCase())
                 .or(() -> userRepository.findByPhoneNumber(identifier))
-                .orElseThrow(() -> new IllegalArgumentException("No account found matching this email or mobile number."));
+                .or(() -> Optional.ofNullable(normalizePhone(identifier)).flatMap(userRepository::findByPhoneNumber))
+                .orElseThrow(() -> new IllegalArgumentException("The email, mobile number or password is not correct."));
 
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(user.getEmail(), request.getPassword())
@@ -133,81 +145,22 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse oauthLogin(OAuthLoginRequest request) {
-        String email = request.getEmail().trim().toLowerCase();
-        String provider = request.getProvider().toUpperCase();
-
-        User user = userRepository.findByEmail(email).orElseGet(() -> {
-            String tempPassword = UUID.randomUUID().toString();
-            String name = request.getFullName() != null && !request.getFullName().isBlank() 
-                    ? request.getFullName() 
-                    : (provider + " Developer");
-
-            User newUser = User.builder()
-                    .fullName(name)
-                    .email(email)
-                    .password(passwordEncoder.encode(tempPassword))
-                    .authProvider(provider)
-                    .subscriptionPlan("FREE")
-                    .roles(Set.of(Role.ROLE_USER))
-                    .build();
-
-            return userRepository.save(newUser);
-        });
-
-        CustomUserDetails userDetails = CustomUserDetails.build(user);
-        Authentication authentication = new UsernamePasswordAuthenticationToken(
-                userDetails, null, userDetails.getAuthorities()
-        );
-
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        String accessToken = tokenProvider.generateAccessToken(authentication);
-        String refreshToken = tokenProvider.generateRefreshToken(user.getEmail());
-
-        return AuthResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
-                .tokenType("Bearer")
-                .userId(user.getId())
-                .email(user.getEmail())
-                .phoneNumber(user.getPhoneNumber())
-                .fullName(user.getFullName())
-                .authProvider(user.getAuthProvider())
-                .subscriptionPlan(user.getSubscriptionPlan() != null ? user.getSubscriptionPlan() : "FREE")
-                .roles(user.getRoles().stream().map(Enum::name).collect(Collectors.toSet()))
-                .build();
+    public void changePassword(String email, ChangePasswordRequest request) {
+        User user = verified(email, request.getCurrentPassword());
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 
     @Transactional
-    public AuthResponse subscribePlan(SubscriptionRequest request) {
-        User user = userRepository.findByEmail(request.getEmail().trim().toLowerCase())
-                .orElseThrow(() -> new IllegalArgumentException("User not found with email: " + request.getEmail()));
+    public void deleteAccount(String email, String password) {
+        User user = verified(email, password);
+        projectRepository.deleteAll(projectRepository.findAllByOwnerOrderByUpdatedAtDesc(user));
+        userRepository.delete(user);
+    }
 
-        String plan = request.getPlanName() != null ? request.getPlanName().toUpperCase() : "PRO";
-        int months = request.getMonths() != null ? request.getMonths() : 1;
-
-        user.setSubscriptionPlan(plan);
-        user.setSubscriptionExpiresAt(LocalDateTime.now().plusMonths(months));
-        userRepository.save(user);
-
-        CustomUserDetails userDetails = CustomUserDetails.build(user);
-        Authentication authentication = new UsernamePasswordAuthenticationToken(
-                userDetails, null, userDetails.getAuthorities()
-        );
-        String accessToken = tokenProvider.generateAccessToken(authentication);
-        String refreshToken = tokenProvider.generateRefreshToken(user.getEmail());
-
-        return AuthResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
-                .tokenType("Bearer")
-                .userId(user.getId())
-                .email(user.getEmail())
-                .phoneNumber(user.getPhoneNumber())
-                .fullName(user.getFullName())
-                .authProvider(user.getAuthProvider())
-                .subscriptionPlan(user.getSubscriptionPlan())
-                .roles(user.getRoles().stream().map(Enum::name).collect(Collectors.toSet()))
-                .build();
+    private User verified(String email, String password) {
+        return userRepository.findByEmail(email)
+                .filter(user -> passwordEncoder.matches(password, user.getPassword()))
+                .orElseThrow(() -> new IllegalArgumentException("Your current password is not correct."));
     }
 }

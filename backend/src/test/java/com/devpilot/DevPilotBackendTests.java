@@ -65,4 +65,42 @@ class DevPilotBackendTests {
 
         assertThrows(IllegalArgumentException.class, () -> authService.register(req2));
     }
+
+    @Test
+    void testBlankPhoneNumbersDoNotCollide() {
+        for (String email : new String[]{"one@devpilot.io", "two@devpilot.io"}) {
+            AuthResponse resp = authService.register(RegisterRequest.builder()
+                    .fullName("No Phone").email(email).phoneNumber("").password("Password123!").build());
+            assertNull(resp.getPhoneNumber());
+        }
+    }
+
+    @Test
+    void testPhoneLoginIgnoresFormatting() {
+        authService.register(RegisterRequest.builder()
+                .fullName("Asha").phoneNumber("+91 98765 43210").password("Password123!").build());
+
+        AuthResponse resp = authService.login(LoginRequest.builder()
+                .identifier("+919876543210").password("Password123!").build());
+        assertNotNull(resp.getAccessToken());
+    }
+
+    @Test
+    void testChangePasswordAndDeleteAccount() {
+        authService.register(RegisterRequest.builder()
+                .fullName("Ravi").email("ravi@devpilot.io").password("Password123!").build());
+
+        ChangePasswordRequest change = new ChangePasswordRequest();
+        change.setCurrentPassword("wrong");
+        change.setNewPassword("NewPassword456!");
+        assertThrows(IllegalArgumentException.class, () -> authService.changePassword("ravi@devpilot.io", change));
+
+        change.setCurrentPassword("Password123!");
+        authService.changePassword("ravi@devpilot.io", change);
+        assertNotNull(authService.login(LoginRequest.builder()
+                .email("ravi@devpilot.io").password("NewPassword456!").build()).getAccessToken());
+
+        authService.deleteAccount("ravi@devpilot.io", "NewPassword456!");
+        assertTrue(userRepository.findByEmail("ravi@devpilot.io").isEmpty());
+    }
 }

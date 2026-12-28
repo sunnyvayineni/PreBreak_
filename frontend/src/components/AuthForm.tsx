@@ -1,0 +1,100 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Logo } from '@/components/Logo';
+import { Busy, ErrorNote, Field } from '@/components/ui';
+import { account } from '@/lib/api';
+
+/** Sign in and sign up. One box takes either an email address or a mobile number. */
+export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
+  const router = useRouter();
+  const [name, setName] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const isNew = mode === 'signup';
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const id = identifier.trim();
+    const isEmail = id.includes('@');
+    if (isNew && !isEmail && id.replace(/\D/g, '').length < 8) {
+      setError('Enter an email address, or a mobile number with its country code.');
+      return;
+    }
+    setBusy(true);
+    try {
+      if (isNew) {
+        await account.register({ fullName: name.trim(), password, ...(isEmail ? { email: id } : { phoneNumber: id }) });
+        router.push('/dashboard/projects');
+      } else {
+        await account.login(id, password);
+        router.push('/dashboard');
+      }
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-7 px-4 py-12">
+      <Link href="/" className="w-fit text-ink">
+        <Logo />
+      </Link>
+      <div>
+        <h1 className="text-2xl font-bold">{isNew ? 'Create your account' : 'Sign in'}</h1>
+        <p className="mt-1.5">{isNew ? 'You need one to import your own code. It is free.' : 'Open your projects.'}</p>
+      </div>
+      <form onSubmit={submit} className="space-y-4">
+        <ErrorNote message={error} />
+        {isNew && (
+          <Field label="Name" htmlFor="name">
+            <input id="name" required autoComplete="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className="input" />
+          </Field>
+        )}
+        <Field label="Email or mobile number" htmlFor="identifier" hint={isNew ? 'For a mobile number, include the country code: +91 98765 43210' : undefined}>
+          <input id="identifier" required autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className="input" />
+        </Field>
+        <Field label="Password" htmlFor="password" hint={isNew ? 'At least 8 characters' : undefined}>
+          <div className="relative">
+            <input
+              id="password"
+              required
+              type={visible ? 'text' : 'password'}
+              autoComplete={isNew ? 'new-password' : 'current-password'}
+              minLength={isNew ? 8 : undefined}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="input !pr-16"
+            />
+            <button type="button" onClick={() => setVisible(!visible)} aria-pressed={visible} aria-label="Show password" className="absolute inset-y-0 right-0 px-3 text-sm font-semibold text-violet">
+              {visible ? 'Hide' : 'Show'}
+            </button>
+          </div>
+        </Field>
+        <button type="submit" disabled={busy} className="btn-main w-full !py-2.5">
+          <Busy on={busy} label={isNew ? 'Creating account' : 'Signing in'}>
+            {isNew ? 'Create account' : 'Sign in'}
+          </Busy>
+        </button>
+      </form>
+      <p className="text-sm">
+        {isNew ? 'Already have an account? ' : 'New here? '}
+        <Link href={isNew ? '/login' : '/signup'} className="link">
+          {isNew ? 'Sign in' : 'Create an account'}
+        </Link>
+        {', or '}
+        <Link href="/dashboard" className="link">
+          look around the demo
+        </Link>
+        .
+      </p>
+    </main>
+  );
+}

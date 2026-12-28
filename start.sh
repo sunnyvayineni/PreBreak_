@@ -8,6 +8,16 @@ echo "Platform Stack: Next.js 14 | Spring Boot 3.3 | FastAPI | PostgreSQL 16"
 echo ""
 
 MODE="${1:-docker}"
+cd "$(dirname "$0")"
+
+# The secret that signs logins must not be the one published in the repository
+DEFAULT_SECRET="404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970"
+[ -f .env ] || cp .env.example .env
+if grep -q "^JWT_SECRET=$DEFAULT_SECRET" .env; then
+    NEW_SECRET="$(openssl rand -hex 32)"
+    sed "s/^JWT_SECRET=.*/JWT_SECRET=$NEW_SECRET/" .env > .env.tmp && cat .env.tmp > .env && rm .env.tmp
+    echo "🔑 Generated a private JWT_SECRET in .env (everyone has to sign in again)"
+fi
 
 if [ "$MODE" = "docker" ]; then
     echo "🐳 Mode: Docker Compose"
@@ -19,7 +29,7 @@ if [ "$MODE" = "docker" ]; then
     fi
 
     echo "📦 Building & starting containers in background..."
-    docker compose up -d
+    docker compose up --build -d
 
     echo ""
     echo "⏳ Checking service health..."
@@ -36,6 +46,10 @@ if [ "$MODE" = "docker" ]; then
     echo "=========================================================="
 
 elif [ "$MODE" = "local" ]; then
+    # Both services need the same secret. The rest of .env describes the Docker setup.
+    for name in JWT_SECRET GEMINI_API_KEY GEMINI_MODEL; do
+        export "$name=$(grep "^$name=" .env | tail -1 | cut -d= -f2-)"
+    done
     echo "💻 Mode: Native Local Development (Zero Containers)"
     echo "Starting Analysis Service (Python FastAPI) on port 8000..."
     (cd analysis-service && python3 -m uvicorn main:app --host 0.0.0.0 --port 8000) &
