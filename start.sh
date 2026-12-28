@@ -117,6 +117,50 @@ elif [ "$MODE" = "docker" ]; then
     echo "⚡ Analysis Service:     http://localhost:8000/docs"
     echo "=========================================================="
 
+elif [ "$MODE" = "share" ]; then
+    shift
+    MAILS=()
+    for MAIL in "$@"; do
+        [[ "$MAIL" == ?*@?*.?* ]] || { echo "This is not an email address: $MAIL"; exit 1; }
+        MAILS+=(--allowed-mail "$MAIL")
+    done
+    docker info > /dev/null 2>&1 || { echo "Start Docker Desktop first, then run this again."; exit 1; }
+    echo "Starting PreBreak ..."
+    docker compose up --build -d
+    PORT="$(grep "^FRONTEND_PORT=" .env | tail -1 | cut -d= -f2- || true)"
+    for _ in $(seq 60); do
+        curl -fs -o /dev/null "http://localhost:${PORT:-3000}/api/backend/auth/options" && READY=1 && break
+        sleep 2
+    done
+    [ -n "$READY" ] || { echo "PreBreak did not start. See: docker compose logs backend"; exit 1; }
+
+    echo "Getting a public address from Cloudflare ..."
+    docker rm -f prebreak-share > /dev/null 2>&1 || true
+    docker compose --profile share pull -q share
+    docker compose --profile share run -d --no-deps --name prebreak-share share \
+        tunnel --no-autoupdate --url http://frontend:3000 "${MAILS[@]}" > /dev/null
+    for _ in $(seq 30); do
+        ADDRESS="$(docker logs prebreak-share 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | grep -v '//api\.' | head -1 || true)"
+        [ -z "$ADDRESS" ] || break
+        sleep 1
+    done
+    if [ -z "$ADDRESS" ]; then
+        docker logs --tail 5 prebreak-share
+        docker rm -f prebreak-share > /dev/null
+        echo "Cloudflare gave no address. Check your internet connection and try again."
+        exit 1
+    fi
+    echo ""
+    echo "✅ PreBreak is online:  $ADDRESS"
+    [ $# -eq 0 ] && echo "   Anyone with this address can open it and create an account." || echo "   Only these people can open it: $*"
+    echo "   It can take a minute until the address works."
+    echo "   It works while this computer is on and awake. A new start gives a new address."
+    echo "   To take it offline:  ./start.sh unshare"
+
+elif [ "$MODE" = "unshare" ]; then
+    docker rm -f prebreak-share > /dev/null 2>&1 || true
+    echo "PreBreak is offline for others. You can still use it at http://localhost:3000"
+
 elif [ "$MODE" = "local" ]; then
     # Both services need the same secret. The rest of .env describes the Docker setup.
     for name in JWT_SECRET GEMINI_API_KEY GEMINI_MODEL APP_URL MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
@@ -139,6 +183,6 @@ elif [ "$MODE" = "local" ]; then
     trap "kill $PID_FASTAPI $PID_BACKEND $PID_FRONTEND" EXIT
     wait
 else
-    echo "Usage: ./start.sh [docker|local|email|google]"
+    echo "Usage: ./start.sh [docker|local|share|unshare|email|google]"
     exit 1
 fi
