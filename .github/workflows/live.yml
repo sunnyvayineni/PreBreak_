@@ -1,4 +1,4 @@
-# Opens the live demo every hour. If it is down, an issue tells the owner, and it is closed once the demo is back.
+# Checks the live demo and the accounts service every hour. If one is down, an issue tells the owner. It is closed once both are back.
 name: Live site
 on:
   schedule: [{ cron: "23 * * * *" }]
@@ -8,7 +8,7 @@ jobs:
   demo:
     runs-on: ubuntu-latest
     steps:
-      - name: Open the site and use the demo
+      - name: Use the demo and reach the accounts service
         id: demo
         run: |
           site=https://pre-break-navy.vercel.app
@@ -17,10 +17,11 @@ jobs:
             curl -fsS --max-time 60 "$site/api/analysis/project/shopsphere-demo" | jq -e '(.nodes | length) > 10' > /dev/null &&
             curl -fsS --max-time 60 -X POST -H 'Content-Type: application/json' \
               -d '{"sql": "ALTER TABLE orders DROP COLUMN total_amount;"}' \
-              "$site/api/analysis/project/shopsphere-demo/migrations/check" | jq -e 'length > 0' > /dev/null
+              "$site/api/analysis/project/shopsphere-demo/migrations/check" | jq -e 'length > 0' > /dev/null &&
+            curl -fsS --max-time 60 "$site/api/backend/auth/options" | jq -e 'has("google")' > /dev/null
           }
           for try in 1 2 3; do
-            if works; then echo "The demo works."; echo "up=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if works; then echo "The site works."; echo "up=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
             echo "Try $try failed."; sleep 60
           done
           echo "up=no" >> "$GITHUB_OUTPUT"
@@ -31,10 +32,10 @@ jobs:
           UP: ${{ steps.demo.outputs.up }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title="The live demo is down"
+          title="The live site is down"
           open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
           if [ "$UP" = yes ]; then
-            [ -z "$open" ] || gh issue close "$open" --comment "The demo works again."
+            [ -z "$open" ] || gh issue close "$open" --comment "The site works again."
           else
             [ -n "$open" ] || gh issue create --title "$title" --assignee "$GITHUB_REPOSITORY_OWNER" \
               --body "Three tries failed: $RUN
