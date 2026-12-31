@@ -10,6 +10,7 @@ import secrets
 import shutil
 import tarfile
 import tempfile
+import threading
 import urllib.error
 import urllib.request
 import zipfile
@@ -23,6 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from assistant.grounded import GroundedAssistant
 from assistant.providers import ProviderError, complete
 from core.scan import Scan, scan_project
+from core.store import ProjectStore, StoreFull
 from impact.impact_engine import ImpactEngine
 from models.schemas import (
     AIExplanationRequest,
@@ -54,7 +56,7 @@ MAX_DIFF_BYTES = 5 * 1024 * 1024
 MAX_SOURCE_BYTES = 1024 * 1024
 
 # Must match the backend, which signs the tokens
-JWT_SECRET = os.getenv("JWT_SECRET", "")
+JWT_SECRET = os.getenv("JWT_SECRET", "").strip()
 if not JWT_SECRET:
     JWT_SECRET = secrets.token_hex(32)
     log.warning("JWT_SECRET is not set, so only the demo project works. ./start.sh sets it.")
@@ -77,6 +79,12 @@ app.add_middleware(
 # Recently used scans. Anything evicted, or lost in a restart, is rebuilt from the files on disk.
 SCANS: "OrderedDict[str, Scan]" = OrderedDict()
 MAX_SCANS = 50
+
+# With a database, imported code is kept there and the folders on disk are only copies
+STORE = ProjectStore(os.environ["DATABASE_URL"]) if os.getenv("DATABASE_URL", "").startswith("postgres") else None
+COPIES: Dict[str, int] = {}  # version of the copy on disk
+COPYING = threading.RLock()
+MIN_FREE_DISK_FOR_COPIES = 150 * 1024 * 1024
 
 def current_owner(
     authorization: Optional[str] = Header(None),
@@ -144,6 +152,8 @@ def load(project_id: str, owner: Optional[str], rescan: bool = False) -> Scan:
     if not is_demo:
         owner = signed_in(owner)
     key = project_id if is_demo else f"{owner}/{project_id}"
+    if STORE and not is_demo and owner != INTERNAL and slugify(project_id) == project_id:
+        copy_from_store(owner, project_id)
     if key in SCANS and not rescan:
         SCANS.move_to_end(key)
         return SCANS[key]
@@ -156,6 +166,42 @@ def load(project_id: str, owner: Optional[str], rescan: bool = False) -> Scan:
     if not path:
         raise HTTPException(status_code=404, detail=f"Project '{project_id}' has not been analyzed yet. Import it from the Projects Hub.")
     return remember(key, scan_project(path, project_id, name))
+
+def copy_from_store(owner: str, slug: str):
+    """Makes the folder on disk match the database, where another server may have changed the project."""
+    key = f"{owner}/{slug}"
+    with COPYING:
+        version = STORE.version(owner, slug)
+        if version is not None and COPIES.get(key) == version:
+            return
+        forget_copy(owner, slug)
+        found = STORE.fetch(owner, slug) if version is not None else None
+        if found:
+            version, name, packed = found
+            make_room()
+            write_files(read_archive(packed), workspace(owner, slug))
+            save_details(owner, slug, name, "")
+            COPIES[key] = version
+
+def forget_copy(owner: str, slug: str):
+    if slugify(slug) != slug:  # anything else could name a folder outside the owner's
+        raise ValueError(f"Not a project name: {slug}")
+    SCANS.pop(f"{owner}/{slug}", None)
+    COPIES.pop(f"{owner}/{slug}", None)
+    shutil.rmtree(workspace(owner, slug), ignore_errors=True)
+    if os.path.exists(details_file(owner, slug)):
+        os.remove(details_file(owner, slug))
+
+def make_room():
+    """Small servers have little disk. The copies can go, because the database has everything."""
+    os.makedirs(WORKSPACES_DIR, exist_ok=True)
+    if shutil.disk_usage(WORKSPACES_DIR).free < MIN_FREE_DISK_FOR_COPIES:
+        for key in list(COPIES):
+            forget_copy(*key.split("/", 1))
+
+def save_details(owner: str, slug: str, name: str, description: str):
+    with open(details_file(owner, slug), "w", encoding="utf-8") as f:
+        json.dump({"slug": slug, "name": name, "description": description}, f)
 
 def read_archive(data: bytes) -> Dict[str, bytes]:
     """Reads a zip or tarball into memory with size limits. Links and special files are ignored."""
@@ -190,9 +236,12 @@ def read_archive(data: bytes) -> Dict[str, bytes]:
 
 def extract(data: bytes, folder: str):
     """Replaces the folder's contents with the archive's."""
+    write_files(read_archive(data), folder)
+
+def write_files(files: Dict[str, bytes], folder: str):
     targets = {}
     folder = os.path.abspath(folder)
-    for member, content in read_archive(data).items():
+    for member, content in files.items():
         target = os.path.abspath(os.path.join(folder, member))
         if os.path.commonpath([folder, target]) != folder:
             raise HTTPException(status_code=400, detail=f"Unsafe path in archive: {member}")
@@ -208,6 +257,19 @@ def import_archive(data: bytes, owner: str, name: str, description: str) -> Proj
     if slug == DEMO_PROJECT_ID:
         raise HTTPException(status_code=400, detail="That name belongs to the demo project. Please choose another.")
     folder = workspace(owner, slug)
+    if STORE:
+        files = read_archive(data)
+        with COPYING:
+            forget_copy(owner, slug)
+            make_room()
+            write_files(files, folder)  # refuses unsafe paths before anything is stored
+            try:
+                COPIES[f"{owner}/{slug}"] = STORE.save(owner, slug, name, description, files, MAX_PROJECTS)
+            except StoreFull as e:
+                forget_copy(owner, slug)
+                raise HTTPException(status_code=409, detail=str(e))
+            save_details(owner, slug, name, description)
+            return remember(f"{owner}/{slug}", scan_project(source_root(folder), slug, name)).report
     home = os.path.dirname(folder)
     if not os.path.isdir(folder) and os.path.isdir(home) and len([d for d in os.scandir(home) if d.is_dir()]) >= MAX_PROJECTS:
         raise HTTPException(status_code=409, detail=f"You can keep {MAX_PROJECTS} projects. Delete one you no longer need first.")
@@ -215,8 +277,7 @@ def import_archive(data: bytes, owner: str, name: str, description: str) -> Proj
     if shutil.disk_usage(WORKSPACES_DIR).free < MIN_FREE_DISK:
         raise HTTPException(status_code=507, detail="This server has no room for more projects right now.")
     extract(data, folder)
-    with open(details_file(owner, slug), "w", encoding="utf-8") as f:
-        json.dump({"slug": slug, "name": name, "description": description}, f)
+    save_details(owner, slug, name, description)
     return remember(f"{owner}/{slug}", scan_project(source_root(folder), slug, name)).report
 
 def github_get(url: str, token: Optional[str], accept: str, limit: int) -> bytes:
@@ -288,6 +349,8 @@ def analyze_project(req: ProjectAnalysisRequest, owner: Optional[str] = Depends(
 @app.get("/projects")
 def list_projects(owner: str = Depends(signed_in)):
     """The caller's imported projects."""
+    if STORE:
+        return STORE.projects(owner)
     folder = os.path.join(WORKSPACES_DIR, owner)
     slugs = [d for d in os.listdir(folder) if os.path.isdir(os.path.join(folder, d))] if os.path.isdir(folder) else []
     return [project_details(owner, slug) for slug in sorted(slugs)]
@@ -307,10 +370,10 @@ def delete_project(project_id: str, owner: str = Depends(signed_in)):
     """Deletes the caller's copy of a project."""
     if project_id == DEMO_PROJECT_ID or slugify(project_id) != project_id:
         raise HTTPException(status_code=400, detail="This project cannot be deleted.")
-    SCANS.pop(f"{owner}/{project_id}", None)
-    shutil.rmtree(workspace(owner, project_id), ignore_errors=True)
-    if os.path.exists(details_file(owner, project_id)):
-        os.remove(details_file(owner, project_id))
+    if STORE:
+        STORE.delete(owner, project_id)
+    with COPYING:
+        forget_copy(owner, project_id)
     return {"deleted": project_id}
 
 @app.post("/impact-analysis", response_model=ImpactAnalysisResult)

@@ -8,6 +8,7 @@ import { Busy, ErrorNote, Field, Page } from '@/components/ui';
 import { engine } from '@/lib/api';
 import { DEMO, useProject } from '@/lib/project';
 
+const MAX_MB = process.env.ONLINE ? 4 : 100; // Vercel accepts no larger uploads
 const ARCHIVE = /\.(zip|tar\.gz|tgz|tar)$/i;
 
 function Import() {
@@ -29,7 +30,9 @@ function Import() {
   const choose = (f?: File) => {
     if (!f) return;
     if (!ARCHIVE.test(f.name)) return setError('Choose a .zip, .tar or .tar.gz file.');
-    if (f.size > 100 * 1024 * 1024) return setError('That file is over 100 MB. Leave out node_modules, build output and .git.');
+    if (f.size > MAX_MB * 1024 * 1024) {
+      return setError(`That file is over ${MAX_MB} MB. Leave out node_modules, build output and .git${process.env.ONLINE ? ', or import the code from GitHub' : ''}.`);
+    }
     setError(null);
     setFile(f);
   };
@@ -89,7 +92,7 @@ function Import() {
         >
           <UploadCloud className="mx-auto h-7 w-7 text-accent" aria-hidden />
           <span className="mt-2 block font-semibold text-ink">{file ? file.name : 'Choose a ZIP of your code, or drop it here'}</span>
-          <span className="block text-sm text-faint">{file ? `${(file.size / 1048576).toFixed(1)} MB. Click to choose another.` : 'Up to 100 MB. node_modules and build folders are ignored.'}</span>
+          <span className="block text-sm text-faint">{file ? `${(file.size / 1048576).toFixed(1)} MB. Click to choose another.` : `Up to ${MAX_MB} MB. node_modules and build folders are ignored.`}</span>
         </button>
       ) : (
         <Field
