@@ -66,21 +66,19 @@ The report appears in the job summary.
 
 https://pre-break-navy.vercel.app shows the ShopSphere demo project. There, the engine runs as a Vercel function (`frontend/api/engine.py`), which the build packs together with the website. Your own projects need an account, or the full version below.
 
-The build tries the demo first, so a broken engine never replaces the working one. `.github/workflows/live.yml` uses the live demo every hour and opens an issue if it is down.
+The build tries the demo first, so a broken engine never replaces the working one. `.github/workflows/live.yml` uses the live demo every hour, checks that the accounts service answers, and opens an issue if it is down.
 
 ---
 
 ### Accounts online
 
-The accounts service runs on Render and the database on Neon. Both have a free plan. Imported code is kept in the database.
+Accounts run on Vercel too: a second project runs the Java backend from its Dockerfile, and a Neon database holds the accounts and the imported code. Everything fits in the free plans.
 
-1. On Vercel, open the project, then **Storage**, and connect a Neon database. This sets `DATABASE_URL`.
-2. Open https://render.com/deploy?repo=https://github.com/sunnyvayineni/PreBreak_ and paste the same `DATABASE_URL`. `render.yaml` holds the other settings.
-3. On Vercel, under **Settings, Environment Variables**, set `BACKEND_API_URL` to the address of that service. Then redeploy.
+1. In the website's project, open **Storage** and create a Neon database for **Production**. This sets `DATABASE_URL`.
+2. Add a second project from this repository with `backend` as its root directory and `PORT` set to `8080`. Under **Storage**, connect the same database, then redeploy.
+3. In the website's project, set `BACKEND_API_URL` to the address of the second project. Then redeploy.
 
-Both services make the key for logins from the database password, unless `JWT_SECRET` is set on both.
-
-Until step 3 is done, the website offers the demo only. The free service on Render sleeps when nobody uses it, so the first sign-in after a while takes a minute or two.
+Both services make the key for logins from the database password, unless `JWT_SECRET` is set on both. Without `BACKEND_API_URL`, the website offers the demo only.
 
 ---
 

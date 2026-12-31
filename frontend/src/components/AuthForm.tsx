@@ -103,7 +103,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         <ErrorNote message={error} />
         {!awake && !error && (
           <p role="status" className="text-sm">
-            The sign-in service is waking up. This can take a minute or two.
+            The sign-in service is waking up. This can take up to a minute.
           </p>
         )}
         {isNew && (
