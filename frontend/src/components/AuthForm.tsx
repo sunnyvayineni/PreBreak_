@@ -20,6 +20,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const isNew = mode === 'signup';
 
   useEffect(() => {
+    if (process.env.DEMO_ONLY) return;
     account
       .options()
       .then(setOptions)
@@ -49,6 +50,21 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       setBusy(false);
     }
   };
+
+  if (process.env.DEMO_ONLY) {
+    return (
+      <AuthLayout>
+        <h1 className="text-3xl font-bold">Accounts are not online yet</h1>
+        <p>The demo works without one. To check your own code, run PreBreak on your computer.</p>
+        <Link href="/dashboard" className="btn w-full !py-2.5">
+          Try the demo
+        </Link>
+        <a href="https://github.com/sunnyvayineni/PreBreak_#quick-start-docker-compose" className="btn-quiet w-full !py-2.5">
+          Run it with your own code
+        </a>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout>
