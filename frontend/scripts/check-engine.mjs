@@ -3,9 +3,8 @@ import { spawnSync } from 'node:child_process';
 
 // Without these, people could sign in but not see their projects
 if (process.env.BACKEND_API_URL) {
-  const missing = ['JWT_SECRET', 'DATABASE_URL'].filter((name) => !process.env[name]);
-  if (missing.length) {
-    console.error(`BACKEND_API_URL is set, so these are needed too: ${missing.join(', ')}. See "Accounts online" in the README.`);
+  if (!process.env.DATABASE_URL) {
+    console.error('BACKEND_API_URL is set, so DATABASE_URL is needed too. See "Accounts online" in the README.');
     process.exit(1);
   }
 }

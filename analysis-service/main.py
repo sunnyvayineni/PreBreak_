@@ -12,6 +12,7 @@ import tarfile
 import tempfile
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from collections import OrderedDict
@@ -56,7 +57,14 @@ MAX_DIFF_BYTES = 5 * 1024 * 1024
 MAX_SOURCE_BYTES = 1024 * 1024
 
 # Must match the backend, which signs the tokens
-JWT_SECRET = os.getenv("JWT_SECRET", "").strip()
+def login_key(database_url: str) -> str:
+    """Hosted without a JWT_SECRET, both services make it from the database password (see DatabaseUrl.java)."""
+    match = re.match(r"postgres(?:ql)?://[^:/@]+:([^@]+)@", database_url.strip())
+    if not match:
+        return ""
+    return hmac.new(urllib.parse.unquote(match.group(1)).encode(), b"prebreak-logins", hashlib.sha256).hexdigest()
+
+JWT_SECRET = os.getenv("JWT_SECRET", "").strip() or login_key(os.getenv("DATABASE_URL", ""))
 if not JWT_SECRET:
     JWT_SECRET = secrets.token_hex(32)
     log.warning("JWT_SECRET is not set, so only the demo project works. ./start.sh sets it.")

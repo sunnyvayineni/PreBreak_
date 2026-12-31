@@ -320,3 +320,11 @@ def test_projects_are_limited_for_each_account(client, monkeypatch):
 def test_imports_stop_before_the_disk_is_full(client, monkeypatch):
     monkeypatch.setattr(main, "MIN_FREE_DISK", 10 ** 18)
     assert upload(client, make_zip({"a.py": "x = 1\n"})).status_code == 507
+
+
+def test_login_key_matches_the_backend():
+    # DatabaseUrlTests.java expects this value too
+    key = "b63c9ab463b8d4e5a07f8b30d46ad46089882343fdbbbd431df3be8fc19f67d9"
+    assert main.login_key("postgresql://me:p%40ss+1@db-pooler.example.com/main?sslmode=require") == key
+    assert main.login_key("postgres://me:p%40ss+1@db.example.com/main") == key
+    assert main.login_key("") == main.login_key("postgresql://localhost/db") == ""
