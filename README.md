@@ -66,6 +66,8 @@ The report appears in the job summary.
 
 https://pre-break-navy.vercel.app shows the ShopSphere demo project. There, the engine runs as a Vercel function (`frontend/api/engine.py`), which the build packs together with the website. Accounts and your own projects need the full version below.
 
+The build tries the demo first, so a broken engine never replaces the working one. `.github/workflows/live.yml` uses the live demo every hour and opens an issue if it is down.
+
 ---
 
 ## Built with

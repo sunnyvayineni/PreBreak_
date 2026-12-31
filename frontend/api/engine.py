@@ -14,6 +14,8 @@ os.chdir(ENGINE)  # the engine looks for demo-project here
 from main import app as engine  # noqa: E402
 
 PREFIX = "/api/analysis"
+DEMO = "/project/shopsphere-demo"
+DEMO_READS = {DEMO, DEMO + "/files", DEMO + "/contracts", DEMO + "/migrations"}
 
 
 async def app(scope, receive, send):
@@ -25,4 +27,18 @@ async def app(scope, receive, send):
             query = parse_qs(scope["query_string"].decode())
             path = "/" + query.get("enginePath", [""])[0]
         scope = {**scope, "path": path, "raw_path": quote(path).encode()}
+        if scope["method"] == "GET" and path in DEMO_READS:
+            send = keep_a_copy(send)
     await engine(scope, receive, send)
+
+
+def keep_a_copy(send):
+    """Lets Vercel answer visitors from its own copy for an hour. A new version clears it."""
+
+    async def send_with_header(message):
+        if message["type"] == "http.response.start" and message["status"] == 200:
+            header = (b"cache-control", b"public, max-age=0, s-maxage=3600, stale-while-revalidate=86400")
+            message = {**message, "headers": [*message.get("headers", []), header]}
+        await send(message)
+
+    return send_with_header

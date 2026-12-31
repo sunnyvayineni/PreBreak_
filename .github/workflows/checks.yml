@@ -38,20 +38,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with: { python-version-file: frontend/.python-version }
-      - run: node scripts/copy-engine.mjs && pip install -r requirements.txt httpx
-      - name: The engine answers under both addresses that Vercel can use
-        run: |
-          python - <<'PY'
-          import sys
-          sys.path.insert(0, "api")
-          from engine import app
-          from fastapi.testclient import TestClient
-          client = TestClient(app)
-          demo = client.get("/api/analysis/project/shopsphere-demo")
-          assert demo.status_code == 200 and demo.json()["total_components"] > 10
-          assert client.get("/api/engine?enginePath=project/shopsphere-demo").json()["nodes"] == demo.json()["nodes"]
-          assert client.get("/api/analysis/projects").status_code == 401
-          PY
+      - run: node scripts/copy-engine.mjs && pip install -r requirements.txt
+      - run: python scripts/check_engine.py
   docker:
     runs-on: ubuntu-latest
     steps:
