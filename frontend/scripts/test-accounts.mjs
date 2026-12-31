@@ -71,7 +71,7 @@ try {
   engine = startEngine();
   await answers('http://localhost:8000/api/analysis/health');
   await page.reload();
-  await page.getByText('mini-redis-java').first().waitFor();
+  await page.getByText('https://github.com/sunnyvayineni/mini-redis-java').waitFor();
   const project = await fetch(`${SITE}/api/analysis/project/mini-redis-java`, { headers: { Authorization: `Bearer ${await session()}` } });
   assert.ok((await project.json()).total_components > 20);
   console.log('ok  the project is still there after a restart');
@@ -82,7 +82,7 @@ try {
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('**/dashboard');
   await page.goto(`${SITE}/dashboard/projects`);
-  await page.getByText('mini-redis-java').first().waitFor();
+  await page.getByText('https://github.com/sunnyvayineni/mini-redis-java').waitFor();
   console.log('ok  sign in again');
 
   assert.deepEqual(errors, []);
