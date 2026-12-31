@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Lets DATABASE_URL have the form that hosting companies show: postgresql://user:password@host/database
@@ -17,14 +19,23 @@ import java.util.Map;
  */
 public final class DatabaseUrl {
 
+    private static final Pattern ADDRESS = Pattern.compile("(?<!jdbc:)postgres(ql)?://[^\\s\"']+");
+
     private DatabaseUrl() {}
 
+    /** The address inside a pasted text, which can also be a whole command: psql "postgresql://..." */
+    private static String find(String text) {
+        Matcher matcher = ADDRESS.matcher(text == null ? "" : text);
+        return matcher.find() ? matcher.group() : "";
+    }
+
     /** The key for logins, or null when this address has no password to make it from. */
-    public static String loginKey(String url) {
-        if (url == null || !url.trim().matches("postgres(ql)?://[^:/@]+:[^@]+@.*")) {
+    public static String loginKey(String text) {
+        String url = find(text);
+        if (!url.matches("postgres(ql)?://[^:/@]+:[^@]+@.*")) {
             return null;
         }
-        String password = decode(URI.create(url.trim()).getRawUserInfo().split(":", 2)[1]);
+        String password = decode(URI.create(url).getRawUserInfo().split(":", 2)[1]);
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(password.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
@@ -35,11 +46,12 @@ public final class DatabaseUrl {
     }
 
     /** Spring settings for such an address. Empty for a jdbc: address, which application.yml reads itself. */
-    public static Map<String, String> settings(String url) {
-        if (url == null || !url.trim().matches("postgres(ql)?://.*")) {
+    public static Map<String, String> settings(String text) {
+        String url = find(text);
+        if (url.isEmpty()) {
             return Map.of();
         }
-        URI uri = URI.create(url.trim());
+        URI uri = URI.create(url);
         String[] login = uri.getRawUserInfo().split(":", 2);
         String host = uri.getHost() + (uri.getPort() == -1 ? "" : ":" + uri.getPort());
         String ssl = uri.getQuery() != null && uri.getQuery().contains("sslmode=require") ? "&sslmode=require" : "";
