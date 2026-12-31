@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import shutil
 import tarfile
 import tempfile
@@ -53,7 +54,10 @@ MAX_DIFF_BYTES = 5 * 1024 * 1024
 MAX_SOURCE_BYTES = 1024 * 1024
 
 # Must match the backend, which signs the tokens
-JWT_SECRET = os.getenv("JWT_SECRET") or "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970"
+JWT_SECRET = os.getenv("JWT_SECRET", "")
+if not JWT_SECRET:
+    JWT_SECRET = secrets.token_hex(32)
+    log.warning("JWT_SECRET is not set, so only the demo project works. ./start.sh sets it.")
 INTERNAL_KEY = hmac.new(JWT_SECRET.encode(), b"prebreak-engine", hashlib.sha256).hexdigest()
 INTERNAL = "backend"
 
