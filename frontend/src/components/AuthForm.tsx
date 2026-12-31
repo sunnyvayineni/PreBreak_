@@ -17,14 +17,33 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [options, setOptions] = useState({ passwordReset: false, google: false });
+  // The free host of the sign-in service sleeps when nobody uses it
+  const [awake, setAwake] = useState(!process.env.ONLINE);
   const isNew = mode === 'signup';
 
   useEffect(() => {
     if (process.env.DEMO_ONLY) return;
-    account
-      .options()
-      .then(setOptions)
-      .catch(() => undefined);
+    let open = true;
+    const start = Date.now();
+    const ask = async (): Promise<void> => {
+      try {
+        const answer = await account.options();
+        if (!open) return;
+        setOptions(answer);
+        setAwake(true);
+      } catch {
+        if (!open || !process.env.ONLINE) return;
+        if (Date.now() - start > 5 * 60_000) {
+          setError('The sign-in service does not answer. Please try again later. The demo works without it.');
+          return;
+        }
+        setTimeout(ask, 3000);
+      }
+    };
+    ask();
+    return () => {
+      open = false;
+    };
   }, []);
 
   const submit = async (e: React.FormEvent) => {
@@ -82,6 +101,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       )}
       <form onSubmit={submit} className="space-y-4">
         <ErrorNote message={error} />
+        {!awake && !error && (
+          <p role="status" className="text-sm">
+            The sign-in service is waking up. This can take a minute or two.
+          </p>
+        )}
         {isNew && (
           <Field label="Name" htmlFor="name">
             <input
@@ -132,7 +156,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             </button>
           </div>
         </Field>
-        <button type="submit" disabled={busy} className="btn-main w-full !py-2.5">
+        <button type="submit" disabled={busy || !awake} className="btn-main w-full !py-2.5">
           <Busy on={busy} label={isNew ? 'Creating account' : 'Signing in'}>
             {isNew ? 'Create account' : 'Sign in'}
           </Busy>

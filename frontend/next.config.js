@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 // Rewrites are fixed at build time; the Dockerfile sets these to the compose service names
-const backendUrl = process.env.BACKEND_API_URL || 'http://127.0.0.1:8080/api';
+const backendUrl = (process.env.BACKEND_API_URL || 'http://127.0.0.1:8080/api')
+  .trim()
+  .replace(/^(?!https?:\/\/)/, 'https://')
+  .replace(/\/+$/, '')
+  .replace(/(?<!\/api)$/, '/api');
 const analysisUrl = process.env.ANALYSIS_SERVICE_URL || 'http://127.0.0.1:8000';
 
 const moved = {
@@ -18,8 +22,8 @@ const moved = {
 module.exports = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // The online demo has no accounts service. Set BACKEND_API_URL on Vercel once there is one.
-  env: { DEMO_ONLY: process.env.VERCEL && !process.env.BACKEND_API_URL ? 'yes' : '' },
+  // DEMO_ONLY: no accounts service yet. ONLINE: hosted on Vercel, with its limits.
+  env: { DEMO_ONLY: process.env.VERCEL && !process.env.BACKEND_API_URL ? 'yes' : '', ONLINE: process.env.VERCEL ? 'yes' : '' },
   // Archives of up to 100 MB pass through the proxy
   experimental: { proxyClientMaxBodySize: '110mb' },
   async rewrites() {
