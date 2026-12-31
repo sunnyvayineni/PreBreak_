@@ -3,7 +3,7 @@
 > **Know what breaks before you push.**  
 > Change impact analysis for Java, TypeScript and Python codebases.
 
-[![License](https://img.shields.io/badge/license-MIT-green.svg)]()
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 ---
 
@@ -58,7 +58,7 @@ jobs:
           fail-on: block # or: review, never
 ```
 
-The report appears in the job summary. The PreBreak repository has to be public, or shared with your other repositories, for this to work.
+The report appears in the job summary. 
 
 ---
 
