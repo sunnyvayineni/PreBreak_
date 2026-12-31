@@ -1,0 +1,44 @@
+# Opens the live demo every hour. If it is down, an issue tells the owner, and it is closed once the demo is back.
+name: Live site
+on:
+  schedule: [{ cron: "23 * * * *" }]
+  workflow_dispatch: {}
+permissions: { contents: read, issues: write }
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open the site and use the demo
+        id: demo
+        run: |
+          site=https://pre-break-navy.vercel.app
+          works() {
+            curl -fsS --max-time 30 -o /dev/null "$site" &&
+            curl -fsS --max-time 60 "$site/api/analysis/project/shopsphere-demo" | jq -e '(.nodes | length) > 10' > /dev/null &&
+            curl -fsS --max-time 60 -X POST -H 'Content-Type: application/json' \
+              -d '{"sql": "ALTER TABLE orders DROP COLUMN total_amount;"}' \
+              "$site/api/analysis/project/shopsphere-demo/migrations/check" | jq -e 'length > 0' > /dev/null
+          }
+          for try in 1 2 3; do
+            if works; then echo "The demo works."; echo "up=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+            echo "Try $try failed."; sleep 60
+          done
+          echo "up=no" >> "$GITHUB_OUTPUT"
+      - name: Tell the owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UP: ${{ steps.demo.outputs.up }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="The live demo is down"
+          open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ "$UP" = yes ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "The demo works again."
+          else
+            [ -n "$open" ] || gh issue create --title "$title" --assignee "$GITHUB_REPOSITORY_OWNER" \
+              --body "Three tries failed: $RUN
+
+          To bring it back, open the project on Vercel, go to Deployments, and restore the last version that worked."
+            exit 1
+          fi
