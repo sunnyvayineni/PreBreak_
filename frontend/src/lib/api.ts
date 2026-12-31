@@ -87,7 +87,10 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     // An expired token would otherwise keep blocking even the public demo
     if (res.status === 401 && url.startsWith('/api/analysis')) localStorage.removeItem('devpilot_token');
-    const detail = body?.error ?? body?.detail;
+    const detail =
+      body?.error ??
+      body?.detail ??
+      (res.status === 413 ? 'This file is too large to upload here. Import the code from GitHub instead.' : undefined);
     throw new Error(
       typeof detail === 'string' ? detail : `The service is unavailable or returned an error (${res.status}).`
     );
@@ -241,7 +244,11 @@ const startSession = (data: AuthResponse) => {
 };
 
 export const account = {
-  options: () => request<{ passwordReset: boolean; google: boolean }>('/api/backend/auth/options'),
+  options: async () => {
+    const options = await request<{ passwordReset: boolean; google: boolean } | null>('/api/backend/auth/options');
+    if (typeof options?.google !== 'boolean') throw new Error('The sign-in service is not ready yet.');
+    return options;
+  },
   /** Signs in, or returns what is needed to connect an existing account with its password. */
   finishGoogle: async (code: string, state: string): Promise<{ ticket: string; email: string } | null> => {
     const answer = await request<AuthResponse | { ticket: string; email: string }>('/api/backend/auth/google/finish', json({ code, state }));

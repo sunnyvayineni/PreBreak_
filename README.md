@@ -64,9 +64,21 @@ The report appears in the job summary.
 
 ## Online demo
 
-https://pre-break-navy.vercel.app shows the ShopSphere demo project. There, the engine runs as a Vercel function (`frontend/api/engine.py`), which the build packs together with the website. Accounts and your own projects need the full version below.
+https://pre-break-navy.vercel.app shows the ShopSphere demo project. There, the engine runs as a Vercel function (`frontend/api/engine.py`), which the build packs together with the website. Your own projects need an account, or the full version below.
 
 The build tries the demo first, so a broken engine never replaces the working one. `.github/workflows/live.yml` uses the live demo every hour and opens an issue if it is down.
+
+---
+
+### Accounts online
+
+The accounts service runs on Render and the database on Neon. Both have a free plan. Imported code is kept in the database.
+
+1. On Vercel, open the project, then **Storage**, and connect a Neon database. This sets `DATABASE_URL`.
+2. Open https://render.com/deploy?repo=https://github.com/sunnyvayineni/PreBreak_ and paste the same `DATABASE_URL`. `render.yaml` holds the other settings.
+3. On Vercel, under **Settings, Environment Variables**, add `JWT_SECRET` (copy it from the service on Render) and `BACKEND_API_URL` (the address of that service). Then redeploy.
+
+Until step 3 is done, the website offers the demo only. The free service on Render sleeps when nobody uses it, so the first sign-in after a while takes a minute or two.
 
 ---
 
