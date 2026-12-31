@@ -57,7 +57,6 @@ jobs:
         options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
     env:
       DATABASE_URL: postgresql://postgres:test@localhost/postgres
-      JWT_SECRET: only-for-this-test-only-for-this-test-only-for-this-test
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5

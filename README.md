@@ -76,7 +76,9 @@ The accounts service runs on Render and the database on Neon. Both have a free p
 
 1. On Vercel, open the project, then **Storage**, and connect a Neon database. This sets `DATABASE_URL`.
 2. Open https://render.com/deploy?repo=https://github.com/sunnyvayineni/PreBreak_ and paste the same `DATABASE_URL`. `render.yaml` holds the other settings.
-3. On Vercel, under **Settings, Environment Variables**, add `JWT_SECRET` (copy it from the service on Render) and `BACKEND_API_URL` (the address of that service). Then redeploy.
+3. On Vercel, under **Settings, Environment Variables**, set `BACKEND_API_URL` to the address of that service. Then redeploy.
+
+Both services make the key for logins from the database password, unless `JWT_SECRET` is set on both.
 
 Until step 3 is done, the website offers the demo only. The free service on Render sleeps when nobody uses it, so the first sign-in after a while takes a minute or two.
 
