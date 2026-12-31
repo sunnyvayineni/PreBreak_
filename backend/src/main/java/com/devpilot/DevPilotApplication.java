@@ -13,6 +13,10 @@ public class DevPilotApplication {
 
     public static void main(String[] args) {
         DatabaseUrl.settings(System.getenv("DATABASE_URL")).forEach(System::setProperty);
+        String loginKey = DatabaseUrl.loginKey(System.getenv("DATABASE_URL"));
+        if (loginKey != null && (System.getenv("JWT_SECRET") == null || System.getenv("JWT_SECRET").isBlank())) {
+            System.setProperty("app.jwt.secret", loginKey);
+        }
         SpringApplication.run(DevPilotApplication.class, args);
     }
 }

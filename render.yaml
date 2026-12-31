@@ -12,10 +12,8 @@ services:
     buildFilter:
       paths: [backend/**]
     envVars:
-      - key: DATABASE_URL # the same value as on Vercel
+      - key: DATABASE_URL # the same value as on Vercel. The key for logins is made from it.
         sync: false
-      - key: JWT_SECRET # copy it to Vercel: both services must have the same one
-        generateValue: true
       - key: APP_URL
         value: https://pre-break-navy.vercel.app
       - key: JAVA_TOOL_OPTIONS # the free plan has 512 MB of memory
