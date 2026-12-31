@@ -32,6 +32,16 @@ class DatabaseUrlTests {
     }
 
     @Test
+    void findsTheAddressInACopiedCommand() {
+        String address = "postgresql://me:p%40ss+1@db-pooler.example.com/main?sslmode=require";
+        for (String pasted : new String[] {"psql \"" + address + "\"", "psql '" + address + "'\n", "DATABASE_URL=" + address}) {
+            assertEquals(DatabaseUrl.settings(address), DatabaseUrl.settings(pasted));
+            assertEquals(DatabaseUrl.loginKey(address), DatabaseUrl.loginKey(pasted));
+        }
+        assertNull(DatabaseUrl.loginKey("jdbc:postgresql://me:secret@db.example.com/main"));
+    }
+
+    @Test
     void leavesOtherAddressesAlone() {
         assertTrue(DatabaseUrl.settings(null).isEmpty());
         assertTrue(DatabaseUrl.settings("jdbc:postgresql://localhost:5432/devpilot_db").isEmpty());
