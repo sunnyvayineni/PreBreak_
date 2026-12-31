@@ -56,7 +56,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       <AuthLayout>
         <h1 className="text-3xl font-bold">Accounts are not online yet</h1>
         <p>The demo works without one. To check your own code, run PreBreak on your computer.</p>
-        <Link href="/dashboard" className="btn-primary w-full !py-2.5">
+        <Link href="/dashboard" className="btn w-full !py-2.5">
           Try the demo
         </Link>
         <a href="https://github.com/sunnyvayineni/PreBreak_#quick-start-docker-compose" className="btn-quiet w-full !py-2.5">
