@@ -2,40 +2,41 @@ package com.devpilot.auth.security;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HexFormat;
 
 /**
- * Pauses password checks for an account after several wrong ones in a row.
+ * Pauses sign-in for an account after too many wrong passwords.
  *
- * Attempts are counted per account and not per network address, because the address arrives
- * in a header that a visitor can set to anything. Counts are kept in memory: a restart clears
- * them, and running several backends would need a shared store.
+ * <p>Attempts are counted per account and not per network address, because the address arrives
+ * in a header that a visitor can set to anything. Counts are kept in the database: a restart does
+ * not clear them, and several backends share them.
  */
 @Component
 public class PasswordAttemptLimiter {
 
-    private static final int CLEANUP_SIZE = 10_000;
-
-    private record Attempts(int count, Instant expires) {}
-
-    private final Map<String, Attempts> attempts = new ConcurrentHashMap<>();
+    private final JdbcTemplate database;
     private final int maxAttempts;
     private final Duration pause;
     private final Clock clock;
 
     @Autowired
-    public PasswordAttemptLimiter(@Value("${app.auth.max-password-attempts:5}") int maxAttempts,
+    public PasswordAttemptLimiter(JdbcTemplate database,
+                                  @Value("${app.auth.max-password-attempts:5}") int maxAttempts,
                                   @Value("${app.auth.password-pause:15m}") Duration pause) {
-        this(maxAttempts, pause, Clock.systemUTC());
+        this(database, maxAttempts, pause, Clock.systemUTC());
     }
 
-    public PasswordAttemptLimiter(int maxAttempts, Duration pause, Clock clock) {
+    public PasswordAttemptLimiter(JdbcTemplate database, int maxAttempts, Duration pause, Clock clock) {
+        this.database = database;
         this.maxAttempts = maxAttempts;
         this.pause = pause;
         this.clock = clock;
@@ -44,25 +45,42 @@ public class PasswordAttemptLimiter {
     /**
      * Call before checking a password. The attempt counts as wrong until {@link #succeeded},
      * so many guesses sent at the same moment cannot slip past the limit.
+     *
+     * <p>A caller with a transaction of its own has to commit it after a wrong password. Otherwise the
+     * attempt is not counted.
      */
+    @Transactional(noRollbackFor = TooManyAttemptsException.class)
     public void check(String account) {
-        Instant now = clock.instant();
-        if (attempts.size() >= CLEANUP_SIZE) {
-            attempts.values().removeIf(a -> !a.expires().isAfter(now));
+        String key = hash(account);
+        long now = clock.millis();
+        long end = now + pause.toMillis();
+        int added = database.update(
+                "INSERT INTO password_attempts (account, attempts, expires) VALUES (?, 0, ?) ON CONFLICT DO NOTHING", key, end);
+        if (added > 0) {
+            database.update("DELETE FROM password_attempts WHERE expires <= ?", now);
         }
-        attempts.compute(account, (key, current) -> {
-            if (current == null || !current.expires().isAfter(now)) {
-                return new Attempts(1, now.plus(pause));
-            }
-            if (current.count() >= maxAttempts) {
-                // Leaves the entry as it is: trying during the pause does not extend it
-                throw new TooManyAttemptsException(Duration.between(now, current.expires()));
-            }
-            return new Attempts(current.count() + 1, now.plus(pause));
-        });
+        // Locks the row until the end of the transaction. Trying during the pause does not extend it.
+        database.update("""
+                UPDATE password_attempts SET
+                    attempts = CASE WHEN expires <= ? THEN 1 ELSE attempts + 1 END,
+                    expires = CASE WHEN expires <= ? OR attempts < ? THEN ? ELSE expires END
+                WHERE account = ?""", now, now, maxAttempts, end, key);
+        database.queryForList("SELECT expires FROM password_attempts WHERE account = ? AND attempts > ?", Long.class, key, maxAttempts)
+                .forEach(expires -> {
+                    throw new TooManyAttemptsException(Duration.ofMillis(expires - now));
+                });
     }
 
     public void succeeded(String account) {
-        attempts.remove(account);
+        database.update("DELETE FROM password_attempts WHERE account = ?", hash(account));
+    }
+
+    private static String hash(String account) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(account.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

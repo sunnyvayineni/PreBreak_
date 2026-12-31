@@ -143,7 +143,7 @@ public class AuthService {
         return known.map(this::session);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = IllegalArgumentException.class) // a wrong password has to be counted
     public AuthResponse connectGoogle(String email, String googleId, String password) {
         User user = verified(email, password);
         user.setGoogleId(googleId);
@@ -170,14 +170,14 @@ public class AuthService {
                 .build();
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = IllegalArgumentException.class) // a wrong password has to be counted
     public void changePassword(String email, ChangePasswordRequest request) {
         User user = verified(email, request.getCurrentPassword());
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = IllegalArgumentException.class) // a wrong password has to be counted
     public void deleteAccount(String email, String password) {
         User user = userRepository.findByEmail(email)
                 .filter(u -> "GOOGLE".equals(u.getAuthProvider())) // has no password to ask for

@@ -28,6 +28,8 @@ async function answers(address) {
 const startEngine = () =>
   start('engine', 'python', ['-m', 'uvicorn', '--app-dir', 'api', 'engine:app', '--port', '8000'], { TMPDIR: mkdtempSync('/tmp/engine-') });
 
+const startBackend = () => start('backend', 'java', ['-jar', '../backend/target/devpilot-backend-1.0.0.jar'], { PORT: '8080' });
+
 let engine = startEngine();
 start('site', 'npx', ['next', 'start', '-p', '3000']);
 await answers('http://localhost:8000/api/analysis/health');
@@ -47,7 +49,7 @@ try {
   await page.goto(`${SITE}/signup`);
   await page.getByText('The sign-in service is waking up').waitFor();
   assert.ok(await page.getByRole('button', { name: 'Create account' }).isDisabled());
-  start('backend', 'java', ['-jar', '../backend/target/devpilot-backend-1.0.0.jar'], { PORT: '8080' });
+  let backend = startBackend();
   await page.getByText('The sign-in service is waking up').waitFor({ state: 'detached', timeout: 90_000 });
   console.log('ok  the website waits while the sign-in service wakes up');
 
@@ -84,6 +86,25 @@ try {
   await page.goto(`${SITE}/dashboard/projects`);
   await page.getByText('https://github.com/sunnyvayineni/mini-redis-java').waitFor();
   console.log('ok  sign in again');
+
+  const post = async (path, body, headers = {}) => (await fetch(`${SITE}/api/backend/auth/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  })).status;
+  const signedIn = { Authorization: `Bearer ${await session()}` };
+  const wrong = [
+    ...await Promise.all([1, 2, 3].map(() => post('login', { identifier: email, password: 'wrong-guess-1' }))),
+    await post('password', { currentPassword: 'wrong-guess-2', newPassword: 'another-horse-9' }, signedIn),
+    await post('password', { currentPassword: 'wrong-guess-3', newPassword: 'another-horse-9' }, signedIn),
+  ];
+  assert.ok(wrong.every((status) => status >= 400 && status !== 429 && status < 500), String(wrong));
+  backend.kill();
+  await new Promise((done) => backend.once('exit', done));
+  backend = startBackend();
+  await answers('http://localhost:8080/api/auth/options');
+  assert.equal(await post('login', { identifier: email, password: 'correct-horse-9' }), 429);
+  console.log('ok  wrong passwords still count after a restart');
 
   assert.deepEqual(errors, []);
   console.log('All checks passed.');
