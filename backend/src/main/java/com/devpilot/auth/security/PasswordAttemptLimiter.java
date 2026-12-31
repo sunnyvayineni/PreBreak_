@@ -65,9 +65,10 @@ public class PasswordAttemptLimiter {
                     attempts = CASE WHEN expires <= ? THEN 1 ELSE attempts + 1 END,
                     expires = CASE WHEN expires <= ? OR attempts < ? THEN ? ELSE expires END
                 WHERE account = ?""", now, now, maxAttempts, end, key);
-        database.query("SELECT expires FROM password_attempts WHERE account = ? AND attempts > ?", row -> {
-            throw new TooManyAttemptsException(Duration.ofMillis(row.getLong("expires") - now));
-        }, key, maxAttempts);
+        database.queryForList("SELECT expires FROM password_attempts WHERE account = ? AND attempts > ?", Long.class, key, maxAttempts)
+                .forEach(expires -> {
+                    throw new TooManyAttemptsException(Duration.ofMillis(expires - now));
+                });
     }
 
     public void succeeded(String account) {
