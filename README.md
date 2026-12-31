@@ -62,6 +62,12 @@ The report appears in the job summary.
 
 ---
 
+## Online demo
+
+https://pre-break-navy.vercel.app shows the ShopSphere demo project. There, the engine runs as a Vercel function (`frontend/api/engine.py`), which the build packs together with the website. Accounts and your own projects need the full version below.
+
+---
+
 ## Built with
 
 - **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS, React Flow

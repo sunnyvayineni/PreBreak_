@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "npm run vercel-build",
+  "functions": {
+    "api/engine.py": {
+      "excludeFiles": "{node_modules,.next,src,public,scripts}/**"
+    }
+  }
+}

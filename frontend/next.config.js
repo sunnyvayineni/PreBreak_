@@ -18,12 +18,17 @@ const moved = {
 module.exports = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The online demo has no accounts service. Set BACKEND_API_URL on Vercel once there is one.
+  env: { DEMO_ONLY: process.env.VERCEL && !process.env.BACKEND_API_URL ? 'yes' : '' },
   // Archives of up to 100 MB pass through the proxy
   experimental: { proxyClientMaxBodySize: '110mb' },
   async rewrites() {
     return [
       { source: '/api/backend/:path*', destination: `${backendUrl}/:path*` },
-      { source: '/api/analysis/:path*', destination: `${analysisUrl}/:path*` },
+      // On Vercel the engine runs in api/engine.py, unless ANALYSIS_SERVICE_URL names another one
+      process.env.VERCEL && !process.env.ANALYSIS_SERVICE_URL
+        ? { source: '/api/analysis/:enginePath*', destination: '/api/engine' }
+        : { source: '/api/analysis/:path*', destination: `${analysisUrl}/:path*` },
     ];
   },
   async redirects() {
